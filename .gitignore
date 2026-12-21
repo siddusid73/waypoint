@@ -1,0 +1,16 @@
+# Java / Maven build output
+**/target/
+*.class
+*.jar
+*.war
+
+# Local IDE & environment files
+.vscode/
+.idea/
+*.iml
+.env
+application-local.properties
+
+# OS files
+.DS_Store
+Thumbs.db
