@@ -1,7 +1,7 @@
 <div align="center">
 
 <h1>
-  <img src="road-trip-frontend/road-trip-frontend/favicon.svg" alt="Waypoint Logo" width="38" height="38" align="absmiddle" />
+  <img src="road-trip-frontend/favicon.svg" alt="Waypoint Logo" width="38" height="38" align="absmiddle" />
   Waypoint
 </h1>
 
@@ -125,46 +125,44 @@ Controller  ──►  Service (business rules & ownership checks)  ──►  R
 waypoint/
 ├── README.md
 ├── .gitignore
-├── Source Code_Shaik Siddaiah/
-│   └── road-trip-backend/
-│       ├── Dockerfile                     # Multi-stage Maven + Temurin 17 JRE build
-│       ├── pom.xml
-│       └── src/
-│           ├── main/java/com/roadtrip/
-│           │   ├── config/                # SecurityConfig (JWT rules, CORS, BCrypt)
-│           │   ├── controller/            # Auth, Trip, Stop, Photo, Comment, Rating, Tag, User
-│           │   ├── dto/                   # Request/response payloads
-│           │   ├── exception/             # Custom exceptions + GlobalExceptionHandler
-│           │   ├── model/                 # User, Trip, Stop, Photo, Comment, Rating, Tag, Visibility
-│           │   ├── repository/            # 7 Spring Data JPA repositories
-│           │   ├── security/              # JwtUtil, JwtAuthFilter, CustomUserDetailsService
-│           │   └── service/               # Business logic & ownership enforcement
-│           ├── main/resources/
-│           │   ├── application.properties # Env-var configured DB & JWT settings
-│           │   ├── schema.sql
-│           │   └── data.sql
-│           └── test/java/com/roadtrip/service/
-│               ├── TripServiceTest.java       # 4 unit tests
-│               └── CommentServiceTest.java    # 2 unit tests
+├── road-trip-backend/
+│   ├── Dockerfile                         # Multi-stage Maven + Temurin 17 JRE build
+│   ├── pom.xml
+│   └── src/
+│       ├── main/java/com/roadtrip/
+│       │   ├── config/                    # SecurityConfig (JWT rules, CORS, BCrypt)
+│       │   ├── controller/                # Auth, Trip, Stop, Photo, Comment, Rating, Tag, User
+│       │   ├── dto/                       # Request/response payloads
+│       │   ├── exception/                 # Custom exceptions + GlobalExceptionHandler
+│       │   ├── model/                     # User, Trip, Stop, Photo, Comment, Rating, Tag, Visibility
+│       │   ├── repository/                # 7 Spring Data JPA repositories
+│       │   ├── security/                  # JwtUtil, JwtAuthFilter, CustomUserDetailsService
+│       │   └── service/                   # Business logic & ownership enforcement
+│       ├── main/resources/
+│       │   ├── application.properties     # Env-var configured DB & JWT settings
+│       │   ├── schema.sql
+│       │   └── data.sql
+│       └── test/java/com/roadtrip/service/
+│           ├── TripServiceTest.java       # 4 unit tests
+│           └── CommentServiceTest.java    # 2 unit tests
 └── road-trip-frontend/
-    └── road-trip-frontend/
-        ├── favicon.svg                    # Waypoint amber pin logo
-        ├── index.html                     # Hero, Film Trails, 8 Worlds, 198 Plans, Live Atlas
-        ├── create-trip.html               # 2-step route picker & stop builder
-        ├── trip-detail.html               # Map, nav, traffic, photos, reorder, fuel calc, comments
-        ├── my-trips.html                  # User's public & private trips
-        ├── login.html / register.html     # Split-screen auth pages
-        ├── diagnostics.html               # Live 5-point service self-test
-        ├── css/style.css                  # Complete Midnight Alpine design system
-        └── js/
-            ├── config.js                  # Optional keys + single getBaseMapConfig() source
-            ├── api.js                     # Retry-hardened API client & JWT session helpers
-            ├── catalog.js                 # 198 curated plans + unique Wikipedia photo resolver
-            ├── geocode.js                 # TomTom / Geoapify / LocationIQ / Photon / Nominatim
-            ├── routing.js                 # OSRM real driving routes & turn steps
-            ├── places.js                  # TomTom / Photon / Overpass nearby search
-            ├── nav.js                     # Auth bar, scroll motion, crash guards, offline banner
-            └── browse.js, create-trip.js, trip-detail.js
+    ├── favicon.svg                        # Waypoint amber pin logo
+    ├── index.html                         # Hero, Film Trails, 8 Worlds, 198 Plans, Live Atlas
+    ├── create-trip.html                   # 2-step route picker & stop builder
+    ├── trip-detail.html                   # Map, nav, traffic, photos, reorder, fuel calc, comments
+    ├── my-trips.html                      # User's public & private trips
+    ├── login.html / register.html         # Split-screen auth pages
+    ├── diagnostics.html                   # Live 5-point service self-test
+    ├── css/style.css                      # Complete Midnight Alpine design system
+    └── js/
+        ├── config.js                      # Optional keys + single getBaseMapConfig() source
+        ├── api.js                         # Retry-hardened API client & JWT session helpers
+        ├── catalog.js                     # 198 curated plans + unique Wikipedia photo resolver
+        ├── geocode.js                     # TomTom / Geoapify / LocationIQ / Photon / Nominatim
+        ├── routing.js                     # OSRM real driving routes & turn steps
+        ├── places.js                      # TomTom / Photon / Overpass nearby search
+        ├── nav.js                         # Auth bar, scroll motion, crash guards, offline banner
+        └── browse.js, create-trip.js, trip-detail.js
 ```
 
 ---
@@ -222,11 +220,11 @@ Eight relational tables managed via Spring Data JPA / Hibernate (`ddl-auto=updat
    DB_PASSWORD=<your_mysql_password>
    JWT_SECRET=<random_32+_character_secret>
    ```
-3. Open `Source Code_Shaik Siddaiah/road-trip-backend` in VS Code (or IntelliJ) and run `RoadTripBackendApplication.java` (or `mvn spring-boot:run`).
+3. Open `road-trip-backend` in VS Code (or IntelliJ) and run `RoadTripBackendApplication.java` (or `mvn spring-boot:run`).
 4. Optional: import `src/main/resources/data.sql` once for sample trips and demo accounts.
 
 ### Frontend
-1. Open `road-trip-frontend/road-trip-frontend` in VS Code.
+1. Open `road-trip-frontend` in VS Code.
 2. Right-click `index.html` → **Open with Live Server** (`http://127.0.0.1:5500`).
 3. Optional: point `API_BASE` in `js/api.js` to `http://localhost:8080/api` for local backend testing.
 4. Optional: manage your own domain-restricted keys in `js/config.js` (`TOMTOM_API_KEY`, `GEOAPIFY_API_KEY`, `LOCATIONIQ_API_KEY`).
@@ -238,7 +236,7 @@ Eight relational tables managed via Spring Data JPA / Hibernate (`ddl-auto=updat
 - **Environment-based secrets:** Zero hardcoded database credentials or JWT secrets in source or Git history.
 - **CORS & Auth:** Locked CORS origins (`siddusid73-waypoint.vercel.app` + local Live Server ports), stateless JWT validation filter, BCrypt hashing, server-side ownership checks, and sanitized error responses.
 - **API key hygiene:** `TOMTOM_API_KEY` is domain-whitelisted in the TomTom Developer Portal to `siddusid73-waypoint.vercel.app`.
-- **Hosting:** Frontend on **Vercel** (`road-trip-frontend/road-trip-frontend`), Backend container on **Render** (`Source Code_Shaik Siddaiah/road-trip-backend/Dockerfile`), MySQL on **Aiven** (`sslMode=REQUIRED`), uptime keep-alive via **Better Stack**.
+- **Hosting:** Frontend on **Vercel** (`road-trip-frontend`), Backend container on **Render** (`road-trip-backend/Dockerfile`), MySQL on **Aiven** (`sslMode=REQUIRED`), uptime keep-alive via **Better Stack**.
 
 ---
 
