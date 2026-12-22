@@ -28,9 +28,6 @@ function getTripIdFromUrl() {
   return new URLSearchParams(window.location.search).get("id");
 }
 
-const OSM_TILE_URL = "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
-const MAP_ATTRIBUTION = "&copy; OpenStreetMap contributors &copy; CARTO";
-
 /**
  * Draws the map. Tries a REAL driving route via OSRM first (follows actual
  * roads); if that's unavailable (offline, <2 stops, no road connection) it
@@ -112,7 +109,8 @@ async function renderMap(stops) {
   detailMap = L.map("detail-map", { attributionControl: true, minZoom: 2, maxBounds: [[-85, -180], [85, 180]], maxBoundsViscosity: 1.0 }).setView([20, 10], 2);
   detailMap.attributionControl.setPrefix(false);
   detailMap.attributionControl.setPosition("bottomleft");
-  L.tileLayer(OSM_TILE_URL, { attribution: MAP_ATTRIBUTION, subdomains: "abcd", maxZoom: 20 }).addTo(detailMap);
+  const baseMap = window.getBaseMapConfig();
+  L.tileLayer(baseMap.url, baseMap.options).addTo(detailMap);
   routeLineLayer = L.layerGroup().addTo(detailMap);
   stopPinsLayer = L.layerGroup().addTo(detailMap);
   nearbyMarkerLayer = L.layerGroup().addTo(detailMap);

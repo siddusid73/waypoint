@@ -15,9 +15,6 @@ let catalogFilmOnly = false;
 let catalogShown = 12;
 let catalogRenderToken = 0;
 
-const OSM_TILE_URL = "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
-const MAP_ATTRIBUTION = "&copy; OpenStreetMap contributors &copy; CARTO";
-
 function initHeroMap() {
   heroMap = L.map("hero-map", {
     scrollWheelZoom: false,
@@ -28,7 +25,8 @@ function initHeroMap() {
   }).setView([20, 78], 4);
   heroMap.attributionControl.setPrefix(false);
   heroMap.attributionControl.setPosition("bottomleft");
-  L.tileLayer(OSM_TILE_URL, { attribution: MAP_ATTRIBUTION, subdomains: "abcd", maxZoom: 20 }).addTo(heroMap);
+  const baseMap = window.getBaseMapConfig();
+  L.tileLayer(baseMap.url, baseMap.options).addTo(heroMap);
   heroMarkerLayer = L.layerGroup().addTo(heroMap);
   locateUserOnHeroMap(true, false);
 }

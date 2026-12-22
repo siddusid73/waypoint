@@ -58,13 +58,14 @@ const TESTS = [
     },
   },
   {
-    name: "Map tiles (CARTO Voyager / OSM data)",
-    detail: () => "basemaps.cartocdn.com",
+    name: "Map tiles (" + window.getBaseMapConfig().provider + ")",
+    detail: () => new URL(window.getBaseMapConfig().testTileUrl).host,
     run: () => new Promise((resolve, reject) => {
+      const cfg = window.getBaseMapConfig();
       const img = new Image();
-      img.onload = () => resolve("Tile image loaded.");
-      img.onerror = () => reject(new Error("Tile image failed to load (blocked, offline, or rate-limited)."));
-      img.src = "https://a.basemaps.cartocdn.com/rastertiles/voyager/3/4/3.png?cachebust=" + Date.now();
+      img.onload = () => resolve("Tile image loaded via " + cfg.provider + ".");
+      img.onerror = () => reject(new Error("Tile image failed to load (check API key restrictions or network)."));
+      img.src = cfg.testTileUrl + (cfg.testTileUrl.includes("?") ? "&" : "?") + "cachebust=" + Date.now();
     }),
   },
   {
