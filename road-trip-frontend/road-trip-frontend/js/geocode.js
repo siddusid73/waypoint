@@ -77,22 +77,62 @@ async function geocodeSearch(query, limit = 6) {
     }
   }
 
-  // 3) Photon (free, keyless OpenStreetMap autocomplete)
-  const params = new URLSearchParams({ q, limit: String(limit), lang: "en" });
-  const response = await geocodeFetch(`${PHOTON_BASE}?${params.toString()}`, 4000);
-  if (!response.ok) {
-    throw new Error("Place search returned HTTP " + response.status);
+  // 3) TomTom Search autocomplete (fast, reliable when TOMTOM_API_KEY is set in js/config.js)
+  const providerErrors = [];
+  if (cfg.TOMTOM_API_KEY) {
+    const tomTomEndpoints = [
+      `https://api.tomtom.com/search/2/search/${encodeURIComponent(q)}.json?key=${encodeURIComponent(cfg.TOMTOM_API_KEY)}&limit=${limit}&typeahead=true&language=en-US`,
+      `https://api.tomtom.com/search/2/geocode/${encodeURIComponent(q)}.json?key=${encodeURIComponent(cfg.TOMTOM_API_KEY)}&limit=${limit}`,
+    ];
+    for (const url of tomTomEndpoints) {
+      try {
+        const r = await geocodeFetch(url, 5000);
+        if (r.ok) {
+          const data = await r.json();
+          const mapped = (data.results || [])
+            .filter((item) => item.position)
+            .map((item) => ({
+              displayName:
+                (item.poi && item.poi.name ? item.poi.name + ", " : "") +
+                ((item.address && item.address.freeformAddress) || q),
+              lat: Number(item.position.lat),
+              lon: Number(item.position.lon),
+              type: item.type || "place",
+            }));
+          if (mapped.length) return mapped;
+        } else {
+          providerErrors.push(`TomTom HTTP ${r.status}`);
+          console.warn("TomTom search non-OK:", r.status, url.split("?")[0]);
+        }
+      } catch (err) {
+        providerErrors.push(`TomTom: ${err.name === "AbortError" ? "timeout" : err.message}`);
+        console.warn("TomTom search failed, falling back:", err);
+      }
+    }
   }
-  const data = await response.json();
 
-  return (data.features || [])
-    .filter((f) => f.geometry && f.geometry.coordinates)
-    .map((f) => ({
-      displayName: photonLabel(f.properties) || "Unnamed place",
-      lon: f.geometry.coordinates[0], // GeoJSON order is [lon, lat]
-      lat: f.geometry.coordinates[1],
-      type: f.properties.osm_value || f.properties.osm_key || "place",
-    }));
+  // 4) Photon (free, keyless OpenStreetMap autocomplete)
+  try {
+    const params = new URLSearchParams({ q, limit: String(limit), lang: "en" });
+    const response = await geocodeFetch(`${PHOTON_BASE}?${params.toString()}`, 3000);
+    if (!response.ok) {
+      providerErrors.push(`Photon HTTP ${response.status}`);
+    } else {
+      const data = await response.json();
+      return (data.features || [])
+        .filter((f) => f.geometry && f.geometry.coordinates)
+        .map((f) => ({
+          displayName: photonLabel(f.properties) || "Unnamed place",
+          lon: f.geometry.coordinates[0], // GeoJSON order is [lon, lat]
+          lat: f.geometry.coordinates[1],
+          type: f.properties.osm_value || f.properties.osm_key || "place",
+        }));
+    }
+  } catch (err) {
+    providerErrors.push(`Photon: ${err.name === "AbortError" ? "timeout" : err.message}`);
+  }
+
+  throw new Error(providerErrors.length ? providerErrors.join(" | ") : "All place search providers failed");
 }
 
 /** Explicit single-click/Enter fallback via OpenStreetMap Nominatim (never per keystroke). */
