@@ -218,7 +218,10 @@ async function updateStep1RoutePreview() {
 
   if (route) {
     L.polyline(route.coordinates, { color: "#a8512f", weight: 4, opacity: 0.9 }).addTo(step1RouteLayer);
-    routePickerMap.fitBounds(L.latLngBounds(route.coordinates).pad(0.2));
+    routePickerMap.fitBounds(L.latLngBounds(route.coordinates), {
+      paddingTopLeft: [56, 86],
+      paddingBottomRight: [56, 34],
+    });
     document.getElementById("total-distance").value = route.distanceKm;
     previewEl.innerHTML = `
       <div class="route-info-badge">
@@ -229,7 +232,10 @@ async function updateStep1RoutePreview() {
   } else {
     const line = [[startPoint.lat, startPoint.lng], [endPoint.lat, endPoint.lng]];
     L.polyline(line, { color: "#a8512f", weight: 3, dashArray: "6 6" }).addTo(step1RouteLayer);
-    routePickerMap.fitBounds(L.latLngBounds(line).pad(0.25));
+    routePickerMap.fitBounds(L.latLngBounds(line), {
+      paddingTopLeft: [56, 86],
+      paddingBottomRight: [56, 34],
+    });
     previewEl.innerHTML = `<p class="field-hint">Couldn't reach routing service — straight-line preview shown.</p>`;
   }
 }

@@ -75,8 +75,11 @@ async function drawTripRoute(stops) {
     const route = await calculateDrivingRoute(stops);
     if (route) {
       L.polyline(route.coordinates, { color: "#a8512f", weight: 4, opacity: 0.85 }).addTo(routeLineLayer);
-      fullRouteBounds = L.latLngBounds(route.coordinates).pad(0.2);
-      detailMap.fitBounds(fullRouteBounds);
+      fullRouteBounds = L.latLngBounds(route.coordinates);
+      detailMap.fitBounds(fullRouteBounds, {
+        paddingTopLeft: [56, 86],
+        paddingBottomRight: [56, 34],
+      });
       routeInfoEl.innerHTML = `
         <div class="route-info-badge">
           <span class="seg"><svg data-lucide="route"></svg>Real driving route: <strong>${route.distanceKm} km</strong></span>
@@ -92,8 +95,11 @@ async function drawTripRoute(stops) {
 
   // Fallback: no route service response - draw a straight dashed line instead.
   L.polyline(straightLatLngs, { color: "#a8512f", weight: 3, dashArray: "6 6" }).addTo(routeLineLayer);
-  fullRouteBounds = L.latLngBounds(straightLatLngs).pad(0.25);
-  detailMap.fitBounds(fullRouteBounds);
+  fullRouteBounds = L.latLngBounds(straightLatLngs);
+  detailMap.fitBounds(fullRouteBounds, {
+    paddingTopLeft: [56, 86],
+    paddingBottomRight: [56, 34],
+  });
   if (stops.length >= 2) {
     routeInfoEl.innerHTML = `<p class="field-hint">Couldn't reach the live routing service — showing a straight-line preview instead.</p>`;
   } else {
