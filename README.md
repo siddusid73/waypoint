@@ -1,30 +1,28 @@
 <div align="center">
 
-<img src="road-trip-frontend/road-trip-frontend/favicon.svg" alt="Waypoint Logo" width="64" height="64" />
+<h1>
+  <img src="road-trip-frontend/road-trip-frontend/favicon.svg" alt="Waypoint Logo" width="38" height="38" align="absmiddle" />
+  Waypoint
+</h1>
 
-# Waypoint
+<p><em>Into the Open Road</em> — Full-Stack Road Trip Planning, Discovery &amp; Navigation</p>
 
-### *Into the Open Road* — Full-Stack Road Trip Planning, Discovery & Navigation
+[![Live App](https://img.shields.io/badge/Live%20App-siddusid73--waypoint.vercel.app-e3a256?style=for-the-badge&logo=vercel&logoColor=0b0e0c)](https://siddusid73-waypoint.vercel.app/)
 
-[![Live App](https://img.shields.io/badge/Live%20App-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://siddusid73-waypoint.vercel.app/)
-[![Backend API](https://img.shields.io/badge/Live%20API-Render-46E3B7?style=for-the-badge&logo=render&logoColor=0b0e0c)](https://waypoint-backend-kihr.onrender.com/api/trips?size=1)
-[![Self-Test](https://img.shields.io/badge/Diagnostics-5%2F5%20Green-58c290?style=for-the-badge&logo=checkmarx&logoColor=white)](https://siddusid73-waypoint.vercel.app/diagnostics.html)
-
-![Java 17](https://img.shields.io/badge/Java-17-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.3.4-6DB33F?style=flat-square&logo=springboot&logoColor=white)
-![MySQL](https://img.shields.io/badge/MySQL-Aiven%20SSL-4479A1?style=flat-square&logo=mysql&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-Multi--Stage-2496ED?style=flat-square&logo=docker&logoColor=white)
-![Leaflet](https://img.shields.io/badge/Maps-Leaflet%20%2B%20TomTom-199900?style=flat-square&logo=leaflet&logoColor=white)
-![JWT](https://img.shields.io/badge/Auth-JWT%20%2B%20BCrypt-e3a256?style=flat-square&logo=jsonwebtokens&logoColor=white)
-![JUnit 5](https://img.shields.io/badge/Tests-6%2F6%20Passing-25A162?style=flat-square&logo=junit5&logoColor=white)
+<p>
+  <img src="https://img.shields.io/badge/Java-17-ED8B00?style=flat-square&logo=openjdk&logoColor=white" alt="Java 17" />
+  <img src="https://img.shields.io/badge/Spring%20Boot-3.3.4-6DB33F?style=flat-square&logo=springboot&logoColor=white" alt="Spring Boot" />
+  <img src="https://img.shields.io/badge/MySQL-Aiven-4479A1?style=flat-square&logo=mysql&logoColor=white" alt="MySQL" />
+  <img src="https://img.shields.io/badge/Docker-Multi--Stage-2496ED?style=flat-square&logo=docker&logoColor=white" alt="Docker" />
+  <img src="https://img.shields.io/badge/Leaflet%20%2B%20TomTom-Maps-199900?style=flat-square&logo=leaflet&logoColor=white" alt="Leaflet + TomTom" />
+  <img src="https://img.shields.io/badge/JWT%20%2B%20BCrypt-Auth-18232e?style=flat-square&logo=jsonwebtokens&logoColor=white" alt="JWT + BCrypt" />
+</p>
 
 <br />
 
 <img src="https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1400&q=85" alt="Waypoint — Into the Open Road" width="100%" />
 
-*“The core of a person’s spirit comes from new experiences — go out and live beneath wide skies.”*
-
-**[Explore Live App](https://siddusid73-waypoint.vercel.app/) · [API Status](https://waypoint-backend-kihr.onrender.com/api/trips?size=1) · [Run Self-Test](https://siddusid73-waypoint.vercel.app/diagnostics.html) · [Report a Bug](https://github.com/siddusid73/waypoint/issues)**
+<sub><em>“The core of a person’s spirit comes from new experiences — go out and live beneath wide skies.”</em></sub>
 
 </div>
 
