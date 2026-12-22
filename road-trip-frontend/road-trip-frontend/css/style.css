@@ -753,6 +753,25 @@ html[data-theme="midnight"] .alert-success { background: #1e3128; border-color: 
 .nav-hud-text span { font-size: 0.8rem; opacity: 0.85; }
 
 /* ---------- Step 1 Start / End Mode Toggle & Colored Pins ---------- */
+.label-with-clear {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.clear-loc-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--danger);
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.clear-loc-btn:hover { text-decoration: underline; }
+
 .mode-toggle {
   display: flex;
   gap: 8px;

@@ -57,12 +57,18 @@
         </div>
         <div class="field field-row">
           <div class="autocomplete-wrap">
-            <label for="start-location">Start location (Pickup)</label>
+            <div class="label-with-clear">
+              <label for="start-location" style="margin:0;">Start location (Pickup)</label>
+              <button type="button" class="clear-loc-btn" id="clear-start-btn" title="Clear start location" style="display:none;">&times; Clear</button>
+            </div>
             <input type="text" id="start-location" placeholder="Search or pick on the map below…" autocomplete="off" />
             <div class="autocomplete-list" id="start-location-list"></div>
           </div>
           <div class="autocomplete-wrap">
-            <label for="end-location">End location (Drop)</label>
+            <div class="label-with-clear">
+              <label for="end-location" style="margin:0;">End location (Drop)</label>
+              <button type="button" class="clear-loc-btn" id="clear-end-btn" title="Clear end location" style="display:none;">&times; Clear</button>
+            </div>
             <input type="text" id="end-location" placeholder="Search or pick on the map below…" autocomplete="off" />
             <div class="autocomplete-list" id="end-location-list"></div>
           </div>

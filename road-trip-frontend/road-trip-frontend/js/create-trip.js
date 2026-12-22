@@ -90,6 +90,42 @@ function setPickerMode(mode) {
   document.getElementById("mode-end-btn").classList.toggle("active", mode === "end");
 }
 
+function updateClearButtons() {
+  const startBtn = document.getElementById("clear-start-btn");
+  const endBtn = document.getElementById("clear-end-btn");
+  if (startBtn) {
+    startBtn.style.display =
+      startPoint || document.getElementById("start-location").value.trim() ? "inline-flex" : "none";
+  }
+  if (endBtn) {
+    endBtn.style.display =
+      endPoint || document.getElementById("end-location").value.trim() ? "inline-flex" : "none";
+  }
+}
+
+function clearStartOrEnd(mode) {
+  if (mode === "start") {
+    startPoint = null;
+    if (startMarker && routePickerMap) {
+      routePickerMap.removeLayer(startMarker);
+      startMarker = null;
+    }
+    document.getElementById("start-location").value = "";
+    setPickerMode("start");
+  } else {
+    endPoint = null;
+    if (endMarker && routePickerMap) {
+      routePickerMap.removeLayer(endMarker);
+      endMarker = null;
+    }
+    document.getElementById("end-location").value = "";
+    setPickerMode("end");
+  }
+  document.getElementById("total-distance").value = "";
+  updateClearButtons();
+  updateStep1RoutePreview();
+}
+
 async function setStartOrEnd(mode, latlng, knownLabel = null, autoZoom = false) {
   const label = knownLabel || (await reverseGeocode(latlng.lat, latlng.lng));
 
@@ -124,6 +160,7 @@ async function setStartOrEnd(mode, latlng, knownLabel = null, autoZoom = false) 
   }
 
   if (autoZoom) routePickerMap.flyTo(latlng, 12, { duration: 0.6 });
+  updateClearButtons();
   updateStep1RoutePreview();
 }
 
@@ -474,6 +511,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.getElementById("mode-start-btn").addEventListener("click", () => setPickerMode("start"));
   document.getElementById("mode-end-btn").addEventListener("click", () => setPickerMode("end"));
+  document.getElementById("clear-start-btn").addEventListener("click", () => clearStartOrEnd("start"));
+  document.getElementById("clear-end-btn").addEventListener("click", () => clearStartOrEnd("end"));
+  document.getElementById("start-location").addEventListener("input", updateClearButtons);
+  document.getElementById("end-location").addEventListener("input", updateClearButtons);
   document.getElementById("trip-form").addEventListener("submit", handleStep1Submit);
   document.getElementById("add-stop-btn").addEventListener("click", handleAddStop);
   document.getElementById("back-btn").addEventListener("click", () => showStep(1));
