@@ -27,24 +27,28 @@ const PLACE_CATEGORIES = {
   hotels: {
     label: "Hotels",
     icon: "bed",
+    tomtomCategory: "7314",
     photonTags: ["tourism:hotel", "tourism:guest_house"],
     overpassTags: ["tourism=hotel", "tourism=guest_house", "tourism=hostel", "tourism=motel"],
   },
   restaurants: {
     label: "Restaurants",
     icon: "utensils",
+    tomtomCategory: "7315",
     photonTags: ["amenity:restaurant", "amenity:cafe"],
     overpassTags: ["amenity=restaurant", "amenity=cafe", "amenity=fast_food"],
   },
   attractions: {
     label: "Attractions",
     icon: "camera",
+    tomtomCategory: "7376",
     photonTags: ["tourism:attraction", "tourism:viewpoint"],
     overpassTags: ["tourism=attraction", "tourism=viewpoint", "tourism=museum", "historic=monument"],
   },
   fuel: {
     label: "Fuel",
     icon: "fuel",
+    tomtomCategory: "7311",
     photonTags: ["amenity:fuel"],
     overpassTags: ["amenity=fuel"],
   },
@@ -53,7 +57,45 @@ const PLACE_CATEGORIES = {
 // Which provider answered most recently - shown by diagnostics.html.
 let lastPlacesProvider = null;
 
-/* ----------------------------------------------------------- Photon (primary) */
+/* --------------------------------------------------------- TomTom (fast primary when key set) */
+
+async function findNearbyViaTomTom(lat, lon, radiusMeters, categoryKey) {
+  const cfg = window.WAYPOINT_CONFIG || {};
+  const cat = PLACE_CATEGORIES[categoryKey];
+  if (!cfg.TOMTOM_API_KEY || !cat || !cat.tomtomCategory) return null;
+
+  const params = new URLSearchParams({
+    key: cfg.TOMTOM_API_KEY,
+    lat: String(lat),
+    lon: String(lon),
+    radius: String(Math.min(radiusMeters, 50000)),
+    limit: "15",
+    categorySet: cat.tomtomCategory,
+    language: "en-US",
+  });
+  try {
+    const response = await fetchWithTimeout(
+      `https://api.tomtom.com/search/2/nearbySearch/.json?${params.toString()}`,
+      {},
+      5000
+    );
+    if (!response.ok) return null;
+    const data = await response.json();
+    return (data.results || [])
+      .filter((item) => item.position && item.poi && item.poi.name)
+      .map((item) => ({
+        name: item.poi.name,
+        lat: Number(item.position.lat),
+        lon: Number(item.position.lon),
+        category: categoryKey,
+      }));
+  } catch (err) {
+    console.warn("TomTom nearby search failed:", err);
+    return null;
+  }
+}
+
+/* ----------------------------------------------------------- Photon (fallback 1) */
 
 /** Returns an array of places, or null if EVERY request failed. */
 async function findNearbyViaPhoton(lat, lon, radiusMeters, categoryKey) {
@@ -68,7 +110,7 @@ async function findNearbyViaPhoton(lat, lon, radiusMeters, categoryKey) {
         osm_tag: tag,
         lang: "en",
       });
-      const response = await fetchWithTimeout(`${PHOTON_REVERSE}?${params.toString()}`, {}, 12000);
+      const response = await fetchWithTimeout(`${PHOTON_REVERSE}?${params.toString()}`, {}, 3500);
       if (!response.ok) throw new Error("Photon HTTP " + response.status);
       const data = await response.json();
       return (data.features || [])
@@ -143,6 +185,11 @@ async function findNearbyViaOverpass(lat, lon, radiusMeters, categoryKey) {
  * null (every provider failed).
  */
 async function findNearbyPlaces(lat, lon, radiusMeters, categoryKey) {
+  const viaTomTom = await findNearbyViaTomTom(lat, lon, radiusMeters, categoryKey);
+  if (viaTomTom !== null && viaTomTom.length > 0) {
+    lastPlacesProvider = "TomTom";
+    return viaTomTom;
+  }
   const viaPhoton = await findNearbyViaPhoton(lat, lon, radiusMeters, categoryKey);
   if (viaPhoton !== null) {
     lastPlacesProvider = "Photon";

@@ -3,12 +3,26 @@
    Change API_BASE if your backend runs on a different port.
    ========================================================================== */
 const API_BASE = "https://waypoint-backend-kihr.onrender.com/api";
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function fetchWithApiTimeout(url, options, timeoutMs = 25000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Wrapper around fetch() that:
  *  - prefixes the API base URL
  *  - attaches the JWT (if the user is logged in)
- *  - parses JSON responses
- *  - throws a readable Error on failure, with the backend's message if present
+ *  - retries safe requests (GET and /auth/login) during Render cold starts / 502-504
+ *  - parses JSON responses and throws a readable Error on failure
  */
 async function apiFetch(path, { method = "GET", body, auth = false, optionalAuth = false } = {}) {
   const headers = {};
@@ -25,18 +39,39 @@ async function apiFetch(path, { method = "GET", body, auth = false, optionalAuth
     if (token) headers["Authorization"] = "Bearer " + token;
   }
 
-  let response;
-  try {
-    response = await fetch(API_BASE + path, {
-      method,
-      headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-    });
-  } catch (networkErr) {
-    throw new Error(
-      "Could not reach the backend at " + API_BASE +
-      ". Is the Spring Boot app running?"
-    );
+  const isSafeToRetry = method === "GET" || path === "/auth/login";
+  const maxAttempts = isSafeToRetry ? 3 : 1;
+  const retryDelays = [1500, 3500];
+  let response = null;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      response = await fetchWithApiTimeout(
+        API_BASE + path,
+        {
+          method,
+          headers,
+          body: body !== undefined ? JSON.stringify(body) : undefined,
+        },
+        25000
+      );
+      if (isSafeToRetry && [502, 503, 504].includes(response.status) && attempt < maxAttempts) {
+        await sleep(retryDelays[attempt - 1] || 3000);
+        continue;
+      }
+      break;
+    } catch (networkErr) {
+      if (isSafeToRetry && attempt < maxAttempts && navigator.onLine !== false) {
+        await sleep(retryDelays[attempt - 1] || 3000);
+        continue;
+      }
+      if (navigator.onLine === false) {
+        throw new Error("You appear to be offline. Check your internet connection and try again.");
+      }
+      throw new Error(
+        "The server is waking up or temporarily unreachable. Please wait 30 seconds and try again."
+      );
+    }
   }
 
   if (response.status === 204) return null; // No Content (e.g. DELETE)
@@ -116,24 +151,37 @@ const Api = {
   listTags: () => apiFetch("/tags"),
 };
 
-// ---- Token storage (localStorage, per-browser) ----
-function getToken() { return localStorage.getItem("waypoint_token"); }
-function getUser() {
-  const raw = localStorage.getItem("waypoint_user");
-  if (!raw) return null;
+// ---- Silent backend warm-up ping (reduces Render cold-start wait on login/register) ----
+function wakeBackendSilently() {
   try {
+    fetch(API_BASE + "/tags", { method: "GET", keepalive: true }).catch(() => {});
+  } catch { /* non-fatal */ }
+}
+
+// ---- Token storage (localStorage, per-browser, guarded against storage errors) ----
+function getToken() {
+  try { return localStorage.getItem("waypoint_token"); } catch { return null; }
+}
+function getUser() {
+  try {
+    const raw = localStorage.getItem("waypoint_user");
+    if (!raw) return null;
     return JSON.parse(raw);
   } catch {
-    localStorage.removeItem("waypoint_user");
+    try { localStorage.removeItem("waypoint_user"); } catch { /* ignore */ }
     return null;
   }
 }
 function setSession(token, user) {
-  localStorage.setItem("waypoint_token", token);
-  localStorage.setItem("waypoint_user", JSON.stringify(user));
+  try {
+    localStorage.setItem("waypoint_token", token);
+    localStorage.setItem("waypoint_user", JSON.stringify(user));
+  } catch { /* storage blocked */ }
 }
 function clearSession() {
-  localStorage.removeItem("waypoint_token");
-  localStorage.removeItem("waypoint_user");
+  try {
+    localStorage.removeItem("waypoint_token");
+    localStorage.removeItem("waypoint_user");
+  } catch { /* ignore */ }
 }
 function isLoggedIn() { return !!getToken(); }

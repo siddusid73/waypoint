@@ -91,9 +91,51 @@ function initHeroScrollEffects() {
   onScroll();
 }
 
+function initCrashGuardAndNetworkBanner() {
+  window.addEventListener("error", (ev) => {
+    console.warn("Recovered from UI error:", ev.message || ev.error);
+  });
+  window.addEventListener("unhandledrejection", (ev) => {
+    console.warn("Recovered from async error:", ev.reason);
+  });
+
+  let banner = null;
+  function showNetBanner(text, kind) {
+    if (!banner) {
+      banner = document.createElement("div");
+      banner.className = "net-status-banner";
+      banner.setAttribute("role", "status");
+      document.body.appendChild(banner);
+    }
+    banner.textContent = text;
+    banner.className = `net-status-banner is-visible is-${kind}`;
+  }
+  function hideNetBanner() {
+    if (banner) banner.classList.remove("is-visible");
+  }
+
+  window.addEventListener("offline", () => {
+    showNetBanner("You're offline — reconnect to load or save trips.", "offline");
+  });
+  window.addEventListener("online", () => {
+    showNetBanner("Back online.", "online");
+    setTimeout(hideNetBanner, 2500);
+  });
+  if (navigator.onLine === false) {
+    showNetBanner("You're offline — reconnect to load or save trips.", "offline");
+  }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
+  initCrashGuardAndNetworkBanner();
   renderNavAuth();
   initScrollReveal();
   initHeroScrollEffects();
+  if (
+    typeof wakeBackendSilently === "function" &&
+    /(login|register)\.html$/i.test(window.location.pathname)
+  ) {
+    wakeBackendSilently();
+  }
   if (window.lucide) lucide.createIcons();
 });

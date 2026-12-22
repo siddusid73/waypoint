@@ -68,8 +68,8 @@ const TESTS = [
     }),
   },
   {
-    name: "Place search (Photon)",
-    detail: () => PHOTON_BASE + "?q=Kyoto",
+    name: "Place search (autocomplete)",
+    detail: () => "Geoapify / LocationIQ / TomTom / Photon",
     run: async () => {
       const res = await geocodeSearch("Kyoto", 3);
       if (!res.length) throw new Error("Service answered but returned no matches for 'Kyoto'.");
@@ -89,8 +89,8 @@ const TESTS = [
     },
   },
   {
-    name: "Nearby places (Photon, Overpass as backup)",
-    detail: () => PHOTON_REVERSE + "  then  " + OVERPASS_SERVERS.join("  then  "),
+    name: "Nearby places (TomTom / Photon / Overpass)",
+    detail: () => "TomTom  then  " + PHOTON_REVERSE + "  then  " + OVERPASS_SERVERS.join("  then  "),
     run: async () => {
       const places = await findNearbyPlaces(48.8566, 2.3522, 1500, "restaurants");
       if (places === null) throw new Error("Photon and every Overpass mirror failed (see Console for each error).");

@@ -953,6 +953,27 @@ input:focus, textarea:focus, select:focus {
 .alert { padding: 13px 16px; border-radius: var(--radius); font-size: 0.9rem; margin-bottom: 18px; display: none; }
 .alert-error { background: rgba(226, 109, 92, 0.14); color: #f6a99d; border: 1px solid rgba(226, 109, 92, 0.42); }
 .alert-success { background: rgba(92, 184, 137, 0.14); color: #9ce2bc; border: 1px solid rgba(92, 184, 137, 0.4); }
+.net-status-banner {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translate(-50%, 16px);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 2000;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border: 1px solid var(--line-strong);
+  background: rgba(15, 22, 29, 0.94);
+  color: var(--ink);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.net-status-banner.is-visible { opacity: 1; transform: translate(-50%, 0); }
+.net-status-banner.is-offline { border-color: rgba(228, 112, 97, 0.65); color: #f8b4ab; }
+.net-status-banner.is-online { border-color: rgba(88, 194, 144, 0.65); color: #9ce2bc; }
 
 /* ---------- Trip Detail Scenic Banner ---------- */
 .detail-header {
