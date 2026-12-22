@@ -1,4 +1,4 @@
-# Exclude static frontend files from GitHub Linguist stats so Java shows as the primary language
-road-trip-frontend/road-trip-frontend/js/** linguist-detectable=false
-road-trip-frontend/road-trip-frontend/css/** linguist-detectable=false
-road-trip-frontend/road-trip-frontend/*.html linguist-detectable=false
+# Exclude frontend JS, CSS, and HTML from GitHub Linguist stats so Java shows as the primary language
+*.js linguist-detectable=false
+*.css linguist-detectable=false
+*.html linguist-detectable=false
