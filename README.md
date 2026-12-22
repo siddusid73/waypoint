@@ -7,7 +7,7 @@
 
 <p><em>Into the Open Road</em> — Full-Stack Road Trip Planning, Discovery &amp; Navigation</p>
 
-[![Live App](https://img.shields.io/badge/Live%20App-siddusid73--waypoint.vercel.app-e3a256?style=for-the-badge&logo=vercel&logoColor=0b0e0c)](https://siddusid73-waypoint.vercel.app/)
+[![Live App](https://img.shields.io/badge/Live%20App-siddusid73--waypoint.vercel.app-e3a256?style=for-the-badge&logo=vercel&logoColor=0b0e0c)](https://waypoint-trips73.vercel.app/)
 
 <p>
   <img src="https://img.shields.io/badge/Java-17-ED8B00?style=flat-square&logo=openjdk&logoColor=white" alt="Java 17" />
@@ -234,8 +234,8 @@ Eight relational tables managed via Spring Data JPA / Hibernate (`ddl-auto=updat
 ## Security & Deployment
 
 - **Environment-based secrets:** Zero hardcoded database credentials or JWT secrets in source or Git history.
-- **CORS & Auth:** Locked CORS origins (`siddusid73-waypoint.vercel.app` + local Live Server ports), stateless JWT validation filter, BCrypt hashing, server-side ownership checks, and sanitized error responses.
-- **API key hygiene:** `TOMTOM_API_KEY` is domain-whitelisted in the TomTom Developer Portal to `siddusid73-waypoint.vercel.app`.
+- **CORS & Auth:** Locked CORS origins (`waypoint-trips73.vercel.app` + local Live Server ports), stateless JWT validation filter, BCrypt hashing, server-side ownership checks, and sanitized error responses.
+- **API key hygiene:** `TOMTOM_API_KEY` is domain-whitelisted in the TomTom Developer Portal to `waypoint-trips73.vercel.app`.
 - **Hosting:** Frontend on **Vercel** (`road-trip-frontend`), Backend container on **Render** (`road-trip-backend/Dockerfile`), MySQL on **Aiven** (`sslMode=REQUIRED`), uptime keep-alive via **Better Stack**.
 
 ---
@@ -243,7 +243,7 @@ Eight relational tables managed via Spring Data JPA / Hibernate (`ddl-auto=updat
 ## Testing
 
 - **Automated unit tests (`6/6` passing):** JUnit 5 + Mockito tests in `src/test/java/com/roadtrip/service/` (`TripServiceTest` & `CommentServiceTest`) — run in VS Code's Testing panel or via `mvn test`.
-- **Live browser diagnostics:** Open [`diagnostics.html`](https://siddusid73-waypoint.vercel.app/diagnostics.html) to verify Backend API, Map tiles, Place search, Driving route, and Nearby places end-to-end.
+- **Live browser diagnostics:** Open [`diagnostics.html`](https://waypoint-trips73.vercel.app/diagnostics.html) to verify Backend API, Map tiles, Place search, Driving route, and Nearby places end-to-end.
 
 ---
 

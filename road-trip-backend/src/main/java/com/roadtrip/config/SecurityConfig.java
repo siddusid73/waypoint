@@ -87,6 +87,7 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(List.of(
+                "https://waypoint-trips73.vercel.app",
                 "https://siddusid73-waypoint.vercel.app",
                 "http://127.0.0.1:5500",
                 "http://localhost:5500"));
