@@ -31,13 +31,54 @@ async function geocodeFetch(url, ms = 4000) {
 
 /**
  * Searches for a place name anywhere in the world.
- * Returns [{ displayName, lat, lon, type }]. THROWS on network/HTTP failure so
- * callers can tell "service unavailable" apart from "no matches".
+ * Priority: Geoapify (if key set) -> LocationIQ (if key set) -> Photon (keyless).
+ * Returns [{ displayName, lat, lon, type }]. THROWS if all active providers fail.
  */
 async function geocodeSearch(query, limit = 6) {
   if (!query || query.trim().length < 2) return [];
+  const q = query.trim();
+  const cfg = window.WAYPOINT_CONFIG || {};
 
-  const params = new URLSearchParams({ q: query.trim(), limit: String(limit), lang: "en" });
+  // 1) Geoapify autocomplete (fast, reliable when configured in js/config.js)
+  if (cfg.GEOAPIFY_API_KEY) {
+    try {
+      const p = new URLSearchParams({ text: q, limit: String(limit), apiKey: cfg.GEOAPIFY_API_KEY });
+      const r = await geocodeFetch(`https://api.geoapify.com/v1/geocode/autocomplete?${p.toString()}`, 5000);
+      if (r.ok) {
+        const data = await r.json();
+        return (data.features || []).map((f) => ({
+          displayName: f.properties.formatted || f.properties.name || "Unnamed place",
+          lon: f.geometry.coordinates[0],
+          lat: f.geometry.coordinates[1],
+          type: f.properties.result_type || "place",
+        }));
+      }
+    } catch (err) {
+      console.warn("Geoapify search failed, falling back:", err);
+    }
+  }
+
+  // 2) LocationIQ autocomplete (fast, reliable when configured in js/config.js)
+  if (cfg.LOCATIONIQ_API_KEY) {
+    try {
+      const p = new URLSearchParams({ key: cfg.LOCATIONIQ_API_KEY, q, limit: String(limit) });
+      const r = await geocodeFetch(`https://api.locationiq.com/v1/autocomplete?${p.toString()}`, 5000);
+      if (r.ok) {
+        const data = await r.json();
+        return (data || []).map((item) => ({
+          displayName: item.display_name,
+          lat: Number(item.lat),
+          lon: Number(item.lon),
+          type: item.type || "place",
+        }));
+      }
+    } catch (err) {
+      console.warn("LocationIQ search failed, falling back:", err);
+    }
+  }
+
+  // 3) Photon (free, keyless OpenStreetMap autocomplete)
+  const params = new URLSearchParams({ q, limit: String(limit), lang: "en" });
   const response = await geocodeFetch(`${PHOTON_BASE}?${params.toString()}`, 4000);
   if (!response.ok) {
     throw new Error("Place search returned HTTP " + response.status);

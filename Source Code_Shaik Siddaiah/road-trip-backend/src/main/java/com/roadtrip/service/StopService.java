@@ -1,5 +1,6 @@
 package com.roadtrip.service;
 
+import com.roadtrip.dto.photo.PhotoResponse;
 import com.roadtrip.dto.stop.StopRequest;
 import com.roadtrip.dto.stop.StopResponse;
 import com.roadtrip.exception.ResourceNotFoundException;
@@ -93,6 +94,7 @@ public class StopService {
                 .stopOrder(stop.getStopOrder())
                 .dayNumber(stop.getDayNumber())
                 .photoUrls(stop.getPhotos().stream().map(Photo::getUrl).toList())
+                .photos(stop.getPhotos().stream().map(p -> new PhotoResponse(p.getId(), p.getUrl())).toList())
                 .build();
     }
 }

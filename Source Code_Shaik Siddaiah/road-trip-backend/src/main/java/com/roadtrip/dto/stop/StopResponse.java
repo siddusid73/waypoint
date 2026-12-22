@@ -1,5 +1,6 @@
 package com.roadtrip.dto.stop;
 
+import com.roadtrip.dto.photo.PhotoResponse;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -18,4 +19,5 @@ public class StopResponse {
     private Integer stopOrder;
     private Integer dayNumber;
     private List<String> photoUrls;
+    private List<PhotoResponse> photos;
 }

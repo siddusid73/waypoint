@@ -87,15 +87,24 @@ const Api = {
   getTrip: (id) => apiFetch(`/trips/${id}`, { optionalAuth: true }),
   createTrip: (payload) => apiFetch("/trips", { method: "POST", body: payload, auth: true }),
   updateTrip: (id, payload) => apiFetch(`/trips/${id}`, { method: "PUT", body: payload, auth: true }),
+  duplicateTrip: (id) => apiFetch(`/trips/${id}/duplicate`, { method: "POST", auth: true }),
   deleteTrip: (id) => apiFetch(`/trips/${id}`, { method: "DELETE", auth: true }),
 
   // ---- Stops ----
   addStop: (tripId, payload) => apiFetch(`/trips/${tripId}/stops`, { method: "POST", body: payload, auth: true }),
+  updateStop: (tripId, stopId, payload) => apiFetch(`/trips/${tripId}/stops/${stopId}`, { method: "PUT", body: payload, auth: true }),
   deleteStop: (tripId, stopId) => apiFetch(`/trips/${tripId}/stops/${stopId}`, { method: "DELETE", auth: true }),
+
+  // ---- Photos ----
+  listPhotos: (stopId) => apiFetch(`/stops/${stopId}/photos`),
+  addPhoto: (stopId, url) => apiFetch(`/stops/${stopId}/photos`, { method: "POST", body: { url }, auth: true }),
+  deletePhoto: (stopId, photoId) => apiFetch(`/stops/${stopId}/photos/${photoId}`, { method: "DELETE", auth: true }),
 
   // ---- Comments ----
   listComments: (tripId) => apiFetch(`/trips/${tripId}/comments`),
   addComment: (tripId, payload) => apiFetch(`/trips/${tripId}/comments`, { method: "POST", body: payload, auth: true }),
+  updateComment: (tripId, commentId, payload) => apiFetch(`/trips/${tripId}/comments/${commentId}`, { method: "PUT", body: payload, auth: true }),
+  deleteComment: (tripId, commentId) => apiFetch(`/trips/${tripId}/comments/${commentId}`, { method: "DELETE", auth: true }),
 
   // ---- Ratings ----
   rateTrip: (tripId, score) => apiFetch(`/trips/${tripId}/ratings`, { method: "POST", body: { score }, auth: true }),

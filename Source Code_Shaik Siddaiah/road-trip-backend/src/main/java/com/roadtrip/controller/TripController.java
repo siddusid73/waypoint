@@ -64,6 +64,12 @@ public class TripController {
         return ResponseEntity.ok(tripService.updateTrip(id, request, authentication.getName()));
     }
 
+    @PostMapping("/{id}/duplicate")
+    public ResponseEntity<TripResponse> duplicateTrip(@PathVariable Long id, Authentication authentication) {
+        TripResponse copy = tripService.duplicateTrip(id, authentication.getName());
+        return new ResponseEntity<>(copy, HttpStatus.CREATED);
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteTrip(@PathVariable Long id, Authentication authentication) {
         tripService.deleteTrip(id, authentication.getName());

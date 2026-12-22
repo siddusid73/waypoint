@@ -11,6 +11,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class CommentResponse {
     private Long id;
+    private Long userId;
     private String content;
     private String userName;
     private LocalDateTime createdAt;

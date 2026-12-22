@@ -31,4 +31,20 @@ public class CommentController {
         CommentResponse created = commentService.addComment(tripId, request, authentication.getName());
         return new ResponseEntity<>(created, HttpStatus.CREATED);
     }
+
+    @PutMapping("/{commentId}")
+    public ResponseEntity<CommentResponse> updateComment(@PathVariable Long tripId,
+                                                          @PathVariable Long commentId,
+                                                          @Valid @RequestBody CommentRequest request,
+                                                          Authentication authentication) {
+        return ResponseEntity.ok(commentService.updateComment(tripId, commentId, request, authentication.getName()));
+    }
+
+    @DeleteMapping("/{commentId}")
+    public ResponseEntity<Void> deleteComment(@PathVariable Long tripId,
+                                               @PathVariable Long commentId,
+                                               Authentication authentication) {
+        commentService.deleteComment(tripId, commentId, authentication.getName());
+        return ResponseEntity.noContent().build();
+    }
 }

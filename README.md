@@ -4,6 +4,8 @@ A full-stack web application where people create, browse, rate and discuss road 
 
 **Author:** Shaik Siddaiah
 **Built for:** MentorMind Menternship, "Build a Full Stack Web Application that Helps Users Browse and Create Road Trips Around the World"
+**Live App:** https://siddusid73-waypoint.vercel.app/
+**Live API:** https://waypoint-backend-kihr.onrender.com/api/trips
 
 ---
 
@@ -168,16 +170,20 @@ Base URL: `http://localhost:8080/api`. "Auth" means a valid JWT is required.
 | GET | `/trips/my` | Yes | The caller's own trips |
 | GET | `/trips/{id}` | No | Full trip with stops, tags and rating |
 | POST | `/trips` | Yes | Create a trip |
+| POST | `/trips/{id}/duplicate` | Yes | Clone a public trip (or your own private trip) into your account as a private copy |
 | PUT | `/trips/{id}` | Owner | Update a trip |
 | DELETE | `/trips/{id}` | Owner | Delete a trip |
 | GET | `/trips/{tripId}/stops` | No | List stops in route order |
 | POST | `/trips/{tripId}/stops` | Owner | Add a stop |
-| PUT | `/trips/{tripId}/stops/{stopId}` | Owner | Edit a stop |
+| PUT | `/trips/{tripId}/stops/{stopId}` | Owner | Edit or reorder a stop |
 | DELETE | `/trips/{tripId}/stops/{stopId}` | Owner | Remove a stop |
 | GET | `/stops/{stopId}/photos` | No | List a stop's photos |
 | POST | `/stops/{stopId}/photos` | Owner | Attach a photo URL |
+| DELETE | `/stops/{stopId}/photos/{photoId}` | Owner | Delete a photo |
 | GET | `/trips/{tripId}/comments` | No | List comments, newest first |
 | POST | `/trips/{tripId}/comments` | Yes | Add a comment |
+| PUT | `/trips/{tripId}/comments/{commentId}` | Author | Edit your own comment |
+| DELETE | `/trips/{tripId}/comments/{commentId}` | Author | Delete your own comment |
 | POST | `/trips/{tripId}/ratings` | Yes | Rate 1 to 5 (creates or updates) |
 | GET | `/trips/{tripId}/ratings/average` | No | Average score and count |
 | GET | `/tags` | No | All tags |
@@ -346,15 +352,12 @@ You can also register your own account on the Sign up page.
 
 ## 13. Known limitations
 
-- **Stops** can be added in the interface, but not yet reordered, edited or removed there. The API supports editing and deleting them. Delete and recreate a trip as a workaround.
-- **Photos** can be attached through the API as URLs. There is no photo upload screen.
-- **Private trips** are hidden from browse and search, but the trip detail endpoint does not yet check visibility, so someone who knows a private trip's id could open it. A visibility check in `TripService` would close this.
 - **No password reset** and no email verification.
 - **Pagination** is supported by the API, but the browse page requests one large page and shows no page controls.
-- **Routing** uses the car profile without live traffic. Times are estimates.
-- **Free services** have fair-use limits and sometimes go down. They suit personal and demo use, not heavy traffic.
-- **Not deployed.** It runs on localhost. Deployment (backend, database and frontend hosting) has not been done.
-- **JWT secret and database password** are in `application.properties`, which is fine locally but must move to environment variables before any deployment.
+- **Free services** have fair-use limits and sometimes go down. You can optionally plug in free-tier keys in `road-trip-frontend/road-trip-frontend/js/config.js` (`GEOAPIFY_API_KEY`, `LOCATIONIQ_API_KEY`, and `TOMTOM_API_KEY`) for faster autocomplete and live traffic overlays.
+- **Deployment:** Live on **Vercel** (frontend), **Render** (Dockerized Spring Boot backend), and **Aiven** (SSL MySQL).
+- **Keep-alive ping (prevent Render free-tier sleep):** Create a free monitor at [UptimeRobot](https://uptimerobot.com) (`HTTP(s)`, every 10 minutes) pointing to `https://waypoint-backend-kihr.onrender.com/api/trips?size=1`.
+- **Automated unit tests:** JUnit 5 + Mockito tests live in `Source Code_Shaik Siddaiah/road-trip-backend/src/test/java/com/roadtrip/service/` — run with `mvn test`.
 
 ---
 

@@ -20,6 +20,9 @@ let currentHeading = 0;
 let quickAddOpen = false;
 let quickPendingLatLng = null;
 let quickPendingMarker = null;
+let trafficLayer = null;
+let trafficEnabled = false;
+let dragSourceIdx = null;
 
 function getTripIdFromUrl() {
   return new URLSearchParams(window.location.search).get("id");
@@ -61,6 +64,7 @@ async function drawTripRoute(stops) {
         </div>`;
       routeSteps = route.steps || [];
       routeCoords = route.coordinates || [];
+      updateFuelDistance(route.distanceKm);
       if (window.lucide) lucide.createIcons();
       return;
     }
@@ -626,6 +630,110 @@ async function loadNearbyForCategory(categoryKey) {
   });
 }
 
+function setupTrafficToggle() {
+  const btn = document.getElementById("traffic-toggle-btn");
+  if (!btn || !detailMap) return;
+
+  btn.addEventListener("click", () => {
+    const key = (window.WAYPOINT_CONFIG && window.WAYPOINT_CONFIG.TOMTOM_API_KEY) || "";
+    if (!key) {
+      alert(
+        "Live traffic needs a free TomTom API key.\n\n" +
+        "1. Sign up free at developer.tomtom.com\n" +
+        "2. Copy your key\n" +
+        "3. Paste it into road-trip-frontend/js/config.js -> TOMTOM_API_KEY"
+      );
+      return;
+    }
+
+    trafficEnabled = !trafficEnabled;
+    btn.classList.toggle("active", trafficEnabled);
+
+    if (trafficEnabled) {
+      if (!trafficLayer) {
+        trafficLayer = L.tileLayer(
+          `https://{s}.api.tomtom.com/traffic/map/4/tile/flow/relative0/{z}/{x}/{y}.png?key=${encodeURIComponent(key)}`,
+          { subdomains: "abcd", opacity: 0.78, maxZoom: 18 }
+        );
+      }
+      trafficLayer.addTo(detailMap);
+    } else if (trafficLayer) {
+      detailMap.removeLayer(trafficLayer);
+    }
+  });
+}
+
+function updateFuelDistance(km) {
+  const input = document.getElementById("fuel-distance");
+  if (!input || km == null || Number.isNaN(Number(km))) return;
+  input.value = Number(km).toFixed(1);
+  recalcFuelCost();
+}
+
+function recalcFuelCost() {
+  const d = Number(document.getElementById("fuel-distance").value) || 0;
+  const m = Number(document.getElementById("fuel-mileage").value) || 15;
+  const p = Number(document.getElementById("fuel-price").value) || 102;
+  const ppl = Math.max(1, Math.round(Number(document.getElementById("fuel-people").value) || 1));
+
+  localStorage.setItem("waypoint_fuel_prefs", JSON.stringify({ m, p, ppl }));
+
+  const liters = d > 0 ? d / m : 0;
+  const total = liters * p;
+  const perPerson = total / ppl;
+
+  document.getElementById("fuel-calc-result").innerHTML = d > 0
+    ? `<span><strong>${liters.toFixed(1)} L</strong> fuel</span>` +
+      `<span><strong>₹${Math.round(total).toLocaleString("en-IN")}</strong> total</span>` +
+      (ppl > 1 ? `<span><strong>₹${Math.round(perPerson).toLocaleString("en-IN")}</strong> / person</span>` : "")
+    : `<span class="field-hint" style="margin:0;">Enter a distance or add 2+ stops to estimate cost.</span>`;
+}
+
+function setupFuelCalculator(initialKm) {
+  const box = document.getElementById("fuel-calc");
+  if (!box) return;
+  box.style.display = "block";
+
+  let prefs = { m: 15, p: 102, ppl: 1 };
+  try {
+    const saved = JSON.parse(localStorage.getItem("waypoint_fuel_prefs") || "null");
+    if (saved) prefs = { ...prefs, ...saved };
+  } catch { /* ignore */ }
+
+  document.getElementById("fuel-distance").value = initialKm != null ? Number(initialKm).toFixed(1) : "";
+  document.getElementById("fuel-mileage").value = prefs.m;
+  document.getElementById("fuel-price").value = prefs.p;
+  document.getElementById("fuel-people").value = prefs.ppl;
+
+  ["fuel-distance", "fuel-mileage", "fuel-price", "fuel-people"].forEach((id) => {
+    document.getElementById(id).addEventListener("input", recalcFuelCost);
+  });
+  recalcFuelCost();
+}
+
+async function persistStopOrder() {
+  if (!currentTrip) return;
+  try {
+    await Promise.all(
+      currentTrip.stops.map((s, idx) =>
+        Api.updateStop(currentTrip.id, s.id, {
+          name: s.name,
+          latitude: s.latitude,
+          longitude: s.longitude,
+          description: s.description || "",
+          stopOrder: idx + 1,
+          dayNumber: s.dayNumber ?? null,
+        })
+      )
+    );
+    currentTrip.stops.forEach((s, idx) => { s.stopOrder = idx + 1; });
+    renderStops(currentTrip.stops);
+    await drawTripRoute(currentTrip.stops);
+  } catch (err) {
+    alert("Could not save new stop order: " + err.message);
+  }
+}
+
 function renderStops(stops) {
   const el = document.getElementById("stop-list");
   if (!stops.length) {
@@ -636,61 +744,224 @@ function renderStops(stops) {
   const isOwner = user && currentTrip && user.userId === currentTrip.ownerId;
 
   el.innerHTML = stops
-    .map(
-      (s, i) => `
-      <li class="stop-item">
+    .map((s, i) => {
+      const photos = s.photos && s.photos.length
+        ? s.photos
+        : (s.photoUrls || []).map((url) => ({ id: null, url }));
+      const galleryHtml = photos.length
+        ? `<div class="stop-gallery">${photos
+            .map(
+              (ph) => `
+              <div class="stop-photo-wrap">
+                <img src="${escapeHtml(ph.url)}" alt="${escapeHtml(s.name)}" loading="lazy" onerror="this.parentElement.remove()" />
+                ${isOwner && ph.id ? `<button type="button" class="photo-del-btn" data-stop-id="${s.id}" data-photo-id="${ph.id}" title="Remove photo">&times;</button>` : ""}
+              </div>`
+            )
+            .join("")}</div>`
+        : "";
+
+      return `
+      <li class="stop-item${isOwner ? " draggable-stop" : ""}" data-idx="${i}" ${isOwner ? 'draggable="true"' : ""}>
+        ${isOwner ? `<span class="drag-handle" title="Drag to reorder">&#8942;&#8942;</span>` : ""}
         <div class="stop-num">${i + 1}</div>
         <div style="flex:1;min-width:0;">
           ${s.dayNumber ? `<div class="stop-day">Day ${s.dayNumber}</div>` : ""}
           <h4>${escapeHtml(s.name)}</h4>
           <p style="margin:0;">${escapeHtml(s.description ?? "")}</p>
+          ${galleryHtml}
+          ${isOwner ? `<button type="button" class="btn-link add-photo-btn" data-stop-id="${s.id}" data-idx="${i}">+ Add photo URL</button>` : ""}
         </div>
-        ${isOwner ? `<button type="button" class="icon-btn stop-delete-btn" data-stop-id="${s.id}" data-idx="${i}" title="Delete stop" aria-label="Delete stop"><svg data-lucide="trash-2"></svg></button>` : ""}
-      </li>`
-    )
+        ${isOwner ? `
+          <div class="stop-actions">
+            <button type="button" class="icon-btn icon-btn-sm move-up-btn" data-idx="${i}" ${i === 0 ? "disabled" : ""} title="Move up">&uarr;</button>
+            <button type="button" class="icon-btn icon-btn-sm move-down-btn" data-idx="${i}" ${i === stops.length - 1 ? "disabled" : ""} title="Move down">&darr;</button>
+            <button type="button" class="icon-btn icon-btn-sm stop-delete-btn" data-stop-id="${s.id}" data-idx="${i}" title="Delete stop" aria-label="Delete stop"><svg data-lucide="trash-2"></svg></button>
+          </div>` : ""}
+      </li>`;
+    })
     .join("");
   if (window.lucide) lucide.createIcons();
 
-  if (isOwner) {
-    el.querySelectorAll(".stop-delete-btn").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const stopId = Number(btn.dataset.stopId);
-        const idx = Number(btn.dataset.idx);
-        if (!confirm("Delete this stop from the trip?")) return;
-        btn.disabled = true;
-        try {
-          await Api.deleteStop(currentTrip.id, stopId);
-          currentTrip.stops.splice(idx, 1);
-          document.getElementById("stat-stops").textContent = currentTrip.stops.length;
-          renderStops(currentTrip.stops);
-          await drawTripRoute(currentTrip.stops);
-          if (!currentTrip.stops.length) {
-            document.querySelector(".nearby-panel").style.display = "none";
-          }
-        } catch (err) {
-          btn.disabled = false;
-          alert(err.message);
+  if (!isOwner) return;
+
+  // Delete stop
+  el.querySelectorAll(".stop-delete-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const stopId = Number(btn.dataset.stopId);
+      const idx = Number(btn.dataset.idx);
+      if (!confirm("Delete this stop from the trip?")) return;
+      btn.disabled = true;
+      try {
+        await Api.deleteStop(currentTrip.id, stopId);
+        currentTrip.stops.splice(idx, 1);
+        document.getElementById("stat-stops").textContent = currentTrip.stops.length;
+        renderStops(currentTrip.stops);
+        await drawTripRoute(currentTrip.stops);
+        if (!currentTrip.stops.length) {
+          document.querySelector(".nearby-panel").style.display = "none";
         }
-      });
+      } catch (err) {
+        btn.disabled = false;
+        alert(err.message);
+      }
     });
-  }
+  });
+
+  // Up / down reorder buttons (easy on mobile too!)
+  el.querySelectorAll(".move-up-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const i = Number(btn.dataset.idx);
+      if (i <= 0) return;
+      [currentTrip.stops[i - 1], currentTrip.stops[i]] = [currentTrip.stops[i], currentTrip.stops[i - 1]];
+      await persistStopOrder();
+    });
+  });
+  el.querySelectorAll(".move-down-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const i = Number(btn.dataset.idx);
+      if (i >= currentTrip.stops.length - 1) return;
+      [currentTrip.stops[i], currentTrip.stops[i + 1]] = [currentTrip.stops[i + 1], currentTrip.stops[i]];
+      await persistStopOrder();
+    });
+  });
+
+  // HTML5 drag-and-drop reorder
+  el.querySelectorAll(".stop-item[draggable='true']").forEach((item) => {
+    item.addEventListener("dragstart", (e) => {
+      dragSourceIdx = Number(item.dataset.idx);
+      item.classList.add("dragging");
+      e.dataTransfer.effectAllowed = "move";
+    });
+    item.addEventListener("dragend", () => {
+      item.classList.remove("dragging");
+      el.querySelectorAll(".stop-item").forEach((n) => n.classList.remove("drag-over"));
+    });
+    item.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      item.classList.add("drag-over");
+    });
+    item.addEventListener("dragleave", () => item.classList.remove("drag-over"));
+    item.addEventListener("drop", async (e) => {
+      e.preventDefault();
+      item.classList.remove("drag-over");
+      const targetIdx = Number(item.dataset.idx);
+      if (dragSourceIdx === null || dragSourceIdx === targetIdx) return;
+      const [moved] = currentTrip.stops.splice(dragSourceIdx, 1);
+      currentTrip.stops.splice(targetIdx, 0, moved);
+      dragSourceIdx = null;
+      await persistStopOrder();
+    });
+  });
+
+  // Add photo URL
+  el.querySelectorAll(".add-photo-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const stopId = Number(btn.dataset.stopId);
+      const idx = Number(btn.dataset.idx);
+      const url = prompt("Paste a direct image URL (https://…):");
+      if (!url || !url.trim()) return;
+      if (!/^https?:\/\//i.test(url.trim())) {
+        alert("Please enter a valid http:// or https:// image URL.");
+        return;
+      }
+      try {
+        const saved = await Api.addPhoto(stopId, url.trim());
+        const stop = currentTrip.stops[idx];
+        stop.photos = stop.photos || [];
+        stop.photos.push(saved);
+        stop.photoUrls = stop.photoUrls || [];
+        stop.photoUrls.push(saved.url);
+        renderStops(currentTrip.stops);
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+  });
+
+  // Delete photo
+  el.querySelectorAll(".photo-del-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const stopId = Number(btn.dataset.stopId);
+      const photoId = Number(btn.dataset.photoId);
+      if (!confirm("Remove this photo?")) return;
+      try {
+        await Api.deletePhoto(stopId, photoId);
+        const stop = currentTrip.stops.find((st) => st.id === stopId);
+        if (stop) {
+          stop.photos = (stop.photos || []).filter((p) => p.id !== photoId);
+          stop.photoUrls = stop.photos.map((p) => p.url);
+        }
+        renderStops(currentTrip.stops);
+      } catch (err) {
+        alert(err.message);
+      }
+    });
+  });
 }
 
 async function renderComments(tripId) {
   const list = document.getElementById("comment-list");
+  const user = getUser();
   try {
     const comments = await Api.listComments(tripId);
     list.innerHTML = comments.length
       ? comments
-          .map(
-            (c) => `
-        <div class="comment-item">
-          <div class="comment-meta"><strong>${escapeHtml(c.userName)}</strong> &middot; ${new Date(c.createdAt).toLocaleDateString()}</div>
-          <div>${escapeHtml(c.content)}</div>
-        </div>`
-          )
+          .map((c) => {
+            const isMine = user && c.userId && user.userId === c.userId;
+            return `
+        <div class="comment-item" data-comment-id="${c.id}">
+          <div class="comment-meta" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <span><strong>${escapeHtml(c.userName)}</strong> &middot; ${new Date(c.createdAt).toLocaleDateString()}</span>
+            ${isMine ? `<span class="comment-actions">
+              <button type="button" class="btn-link edit-comment-btn" data-id="${c.id}">Edit</button>
+              <button type="button" class="btn-link danger delete-comment-btn" data-id="${c.id}">Delete</button>
+            </span>` : ""}
+          </div>
+          <div class="comment-text">${escapeHtml(c.content)}</div>
+        </div>`;
+          })
           .join("")
       : `<p>No comments yet.</p>`;
+
+    list.querySelectorAll(".delete-comment-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        if (!confirm("Delete your comment?")) return;
+        try {
+          await Api.deleteComment(tripId, Number(btn.dataset.id));
+          renderComments(tripId);
+        } catch (err) {
+          alert(err.message);
+        }
+      });
+    });
+
+    list.querySelectorAll(".edit-comment-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const cid = Number(btn.dataset.id);
+        const item = list.querySelector(`.comment-item[data-comment-id="${cid}"]`);
+        const textEl = item.querySelector(".comment-text");
+        const original = textEl.textContent;
+        textEl.innerHTML = `
+          <textarea class="edit-comment-input" rows="2" style="margin:6px 0;">${escapeHtml(original)}</textarea>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn btn-primary btn-sm save-comment-btn">Save</button>
+            <button type="button" class="btn btn-text btn-sm cancel-comment-btn">Cancel</button>
+          </div>`;
+        textEl.querySelector(".cancel-comment-btn").addEventListener("click", () => {
+          textEl.textContent = original;
+        });
+        textEl.querySelector(".save-comment-btn").addEventListener("click", async () => {
+          const content = textEl.querySelector(".edit-comment-input").value.trim();
+          if (!content) return;
+          try {
+            await Api.updateComment(tripId, cid, { content });
+            renderComments(tripId);
+          } catch (err) {
+            alert(err.message);
+          }
+        });
+      });
+    });
   } catch (err) {
     list.innerHTML = `<p>${escapeHtml(err.message)}</p>`;
   }
@@ -782,8 +1053,25 @@ async function loadTrip() {
     document.getElementById("stat-visibility").textContent = trip.visibility;
 
     const user = getUser();
+    if (user) {
+      const dupBtn = document.getElementById("duplicate-btn");
+      dupBtn.style.display = "inline-flex";
+      dupBtn.addEventListener("click", async () => {
+        dupBtn.disabled = true;
+        dupBtn.textContent = "Copying…";
+        try {
+          const copy = await Api.duplicateTrip(trip.id);
+          window.location.href = `trip-detail.html?id=${copy.id}`;
+        } catch (err) {
+          dupBtn.disabled = false;
+          dupBtn.innerHTML = `<svg data-lucide="copy"></svg>Duplicate trip`;
+          if (window.lucide) lucide.createIcons();
+          alert(err.message);
+        }
+      });
+    }
     if (user && user.userId === trip.ownerId) {
-      document.getElementById("owner-actions").style.display = "flex";
+      document.getElementById("owner-actions").style.display = "inline-flex";
       document.getElementById("edit-link").href = `create-trip.html?edit=${trip.id}`;
       document.getElementById("delete-btn").addEventListener("click", async () => {
         if (!confirm("Delete this trip permanently?")) return;
@@ -801,7 +1089,9 @@ async function loadTrip() {
     document.getElementById("loading").style.display = "none";
     document.getElementById("trip-content").style.display = "block";
 
+    setupFuelCalculator(trip.totalDistanceKm);
     await renderMap(trip.stops);
+    setupTrafficToggle();
     setupLiveTrackingButton();
     setupQuickAddStop();
     renderStops(trip.stops);

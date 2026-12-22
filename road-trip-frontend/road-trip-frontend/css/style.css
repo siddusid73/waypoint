@@ -844,6 +844,117 @@ html[data-theme="midnight"] .alert-success { background: #1e3128; border-color: 
   padding: 14px;
   margin-bottom: 14px;
 }
+
+/* ---------- Cover photos on trip cards ---------- */
+.trip-card.has-cover { padding: 0; overflow: hidden; }
+.trip-card-body { padding: 20px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.trip-card:not(.has-cover) .trip-card-body { padding: 0; }
+.trip-cover {
+  width: 100%;
+  height: 160px;
+  object-fit: cover;
+  display: block;
+  background: var(--parchment);
+}
+
+/* ---------- Stop gallery, drag-to-reorder & actions ---------- */
+.stop-gallery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.stop-photo-wrap {
+  position: relative;
+  width: 96px;
+  height: 70px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+.stop-photo-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-del-btn {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(0, 0, 0, 0.72);
+  color: #fff;
+  font-size: 0.85rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.btn-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--pine);
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 6px;
+}
+.btn-link:hover { text-decoration: underline; }
+.btn-link.danger { color: var(--danger); }
+.drag-handle {
+  color: var(--sage);
+  cursor: grab;
+  font-size: 0.9rem;
+  letter-spacing: -2px;
+  user-select: none;
+  align-self: center;
+}
+.draggable-stop.dragging { opacity: 0.45; }
+.draggable-stop.drag-over { border-top: 2px solid var(--pine); }
+.stop-actions { display: flex; flex-direction: column; gap: 4px; align-items: center; }
+.icon-btn-sm { width: 28px; height: 28px; font-size: 0.8rem; }
+.icon-btn-sm svg { width: 14px; height: 14px; }
+.icon-btn-sm:disabled { opacity: 0.35; cursor: not-allowed; }
+.comment-actions { display: inline-flex; gap: 10px; }
+.comment-actions .btn-link { margin-top: 0; }
+
+/* ---------- Live Traffic active state & Fuel calculator ---------- */
+#traffic-toggle-btn.active { background: #dc2626; border-color: #dc2626; color: #fff; }
+.fuel-calc {
+  margin-top: 14px;
+  padding: 14px 16px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.fuel-calc-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 0.88rem;
+  margin-bottom: 10px;
+  color: var(--ink);
+}
+.fuel-calc-title svg { width: 16px; height: 16px; color: var(--rust); }
+.fuel-calc-inputs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(90px, 1fr));
+  gap: 10px;
+}
+.fuel-calc-inputs label { font-size: 0.78rem; color: var(--sage); margin: 0; }
+.fuel-calc-inputs input { margin-top: 4px; padding: 7px 9px; font-size: 0.88rem; }
+.fuel-calc-result {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 10px;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+.fuel-calc-result strong { color: var(--pine); font-family: var(--font-display); font-size: 1.05rem; }
+@media (max-width: 640px) {
+  .fuel-calc-inputs { grid-template-columns: 1fr 1fr; }
+}
 .turns-panel { margin-top: 24px; }
 .turns-header {
   display: flex;

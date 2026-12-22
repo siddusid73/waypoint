@@ -25,4 +25,5 @@ public class TripSummaryResponse {
     private Double averageRating;
     private List<String> tags;
     private Visibility visibility;
+    private String coverPhotoUrl;
 }

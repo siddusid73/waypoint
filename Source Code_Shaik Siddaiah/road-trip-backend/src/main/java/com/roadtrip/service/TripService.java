@@ -1,5 +1,6 @@
 package com.roadtrip.service;
 
+import com.roadtrip.dto.photo.PhotoResponse;
 import com.roadtrip.dto.stop.StopResponse;
 import com.roadtrip.dto.trip.TripRequest;
 import com.roadtrip.dto.trip.TripResponse;
@@ -20,6 +21,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashSet;
 import java.util.List;
 
 @Service
@@ -78,6 +80,47 @@ public class TripService {
 
         applyRequestToTrip(request, trip);
         return toTripResponse(trip); // still managed by JPA -> auto-saved at commit ("dirty checking")
+    }
+
+    // ------------------------------------------------------------ DUPLICATE
+    public TripResponse duplicateTrip(Long sourceTripId, String newOwnerEmail) {
+        Trip source = findTripOrThrow(sourceTripId);
+        if (source.getVisibility() == Visibility.PRIVATE
+                && !source.getOwner().getEmail().equalsIgnoreCase(newOwnerEmail)) {
+            throw new UnauthorizedActionException("Cannot duplicate someone else's private trip");
+        }
+        User newOwner = userService.getByEmail(newOwnerEmail);
+
+        Trip copy = new Trip();
+        copy.setOwner(newOwner);
+        copy.setTitle(source.getTitle() + " (Copy)");
+        copy.setDescription(source.getDescription());
+        copy.setStartLocation(source.getStartLocation());
+        copy.setEndLocation(source.getEndLocation());
+        copy.setTotalDistanceKm(source.getTotalDistanceKm());
+        copy.setDurationDays(source.getDurationDays());
+        copy.setVisibility(Visibility.PRIVATE);
+        copy.setTags(new HashSet<>(source.getTags()));
+
+        for (Stop s : source.getStops()) {
+            Stop stopCopy = new Stop();
+            stopCopy.setTrip(copy);
+            stopCopy.setName(s.getName());
+            stopCopy.setLatitude(s.getLatitude());
+            stopCopy.setLongitude(s.getLongitude());
+            stopCopy.setDescription(s.getDescription());
+            stopCopy.setStopOrder(s.getStopOrder());
+            stopCopy.setDayNumber(s.getDayNumber());
+            for (Photo p : s.getPhotos()) {
+                Photo photoCopy = new Photo();
+                photoCopy.setStop(stopCopy);
+                photoCopy.setUrl(p.getUrl());
+                stopCopy.getPhotos().add(photoCopy);
+            }
+            copy.getStops().add(stopCopy);
+        }
+
+        return toTripResponse(tripRepository.save(copy));
     }
 
     // --------------------------------------------------------------- DELETE
@@ -144,6 +187,11 @@ public class TripService {
     private TripSummaryResponse toSummaryResponse(Trip trip) {
         Double average = ratingRepository.findAverageScoreByTripId(trip.getId());
         List<String> tagNames = trip.getTags().stream().map(Tag::getName).sorted().toList();
+        String coverPhotoUrl = trip.getStops().stream()
+                .flatMap(s -> s.getPhotos().stream())
+                .map(Photo::getUrl)
+                .findFirst()
+                .orElse(null);
 
         return TripSummaryResponse.builder()
                 .id(trip.getId())
@@ -155,6 +203,7 @@ public class TripService {
                 .averageRating(average)
                 .tags(tagNames)
                 .visibility(trip.getVisibility())
+                .coverPhotoUrl(coverPhotoUrl)
                 .build();
     }
 
@@ -168,6 +217,7 @@ public class TripService {
                 .stopOrder(stop.getStopOrder())
                 .dayNumber(stop.getDayNumber())
                 .photoUrls(stop.getPhotos().stream().map(Photo::getUrl).toList())
+                .photos(stop.getPhotos().stream().map(p -> new PhotoResponse(p.getId(), p.getUrl())).toList())
                 .build();
     }
 }

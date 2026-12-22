@@ -3,6 +3,7 @@ package com.roadtrip.service;
 import com.roadtrip.dto.comment.CommentRequest;
 import com.roadtrip.dto.comment.CommentResponse;
 import com.roadtrip.exception.ResourceNotFoundException;
+import com.roadtrip.exception.UnauthorizedActionException;
 import com.roadtrip.model.Comment;
 import com.roadtrip.model.Trip;
 import com.roadtrip.model.User;
@@ -43,9 +44,35 @@ public class CommentService {
         return toResponse(commentRepository.save(comment));
     }
 
+    public CommentResponse updateComment(Long tripId, Long commentId, CommentRequest request, String requesterEmail) {
+        Comment comment = commentRepository.findById(commentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Comment not found with id " + commentId));
+        if (!comment.getTrip().getId().equals(tripId)) {
+            throw new ResourceNotFoundException("Comment not found on this trip");
+        }
+        if (!comment.getUser().getEmail().equalsIgnoreCase(requesterEmail)) {
+            throw new UnauthorizedActionException("You can only edit your own comments");
+        }
+        comment.setContent(request.getContent());
+        return toResponse(comment);
+    }
+
+    public void deleteComment(Long tripId, Long commentId, String requesterEmail) {
+        Comment comment = commentRepository.findById(commentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Comment not found with id " + commentId));
+        if (!comment.getTrip().getId().equals(tripId)) {
+            throw new ResourceNotFoundException("Comment not found on this trip");
+        }
+        if (!comment.getUser().getEmail().equalsIgnoreCase(requesterEmail)) {
+            throw new UnauthorizedActionException("You can only delete your own comments");
+        }
+        commentRepository.delete(comment);
+    }
+
     private CommentResponse toResponse(Comment comment) {
         return CommentResponse.builder()
                 .id(comment.getId())
+                .userId(comment.getUser().getId())
                 .content(comment.getContent())
                 .userName(comment.getUser().getName())
                 .createdAt(comment.getCreatedAt())

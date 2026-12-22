@@ -31,4 +31,12 @@ public class PhotoController {
         PhotoResponse created = photoService.addPhoto(stopId, request, authentication.getName());
         return new ResponseEntity<>(created, HttpStatus.CREATED);
     }
+
+    @DeleteMapping("/{photoId}")
+    public ResponseEntity<Void> deletePhoto(@PathVariable Long stopId,
+                                             @PathVariable Long photoId,
+                                             Authentication authentication) {
+        photoService.deletePhoto(stopId, photoId, authentication.getName());
+        return ResponseEntity.noContent().build();
+    }
 }

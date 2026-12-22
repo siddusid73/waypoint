@@ -44,4 +44,16 @@ public class PhotoService {
         Photo saved = photoRepository.save(photo);
         return new PhotoResponse(saved.getId(), saved.getUrl());
     }
+
+    public void deletePhoto(Long stopId, Long photoId, String requesterEmail) {
+        Photo photo = photoRepository.findById(photoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Photo not found with id " + photoId));
+        if (!photo.getStop().getId().equals(stopId)) {
+            throw new ResourceNotFoundException("Photo not found on this stop");
+        }
+        if (!photo.getStop().getTrip().getOwner().getEmail().equalsIgnoreCase(requesterEmail)) {
+            throw new UnauthorizedActionException("You do not have permission to delete photos from this stop");
+        }
+        photoRepository.delete(photo);
+    }
 }

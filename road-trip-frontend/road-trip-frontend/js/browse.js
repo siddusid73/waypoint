@@ -85,14 +85,20 @@ async function plotTripsOnMap(trips) {
 function tripCardHtml(trip) {
   const rating = trip.averageRating ? trip.averageRating.toFixed(1) : "—";
   const tags = (trip.tags || []).map((t) => `<span class="tag-pill">${escapeHtml(t)}</span>`).join("");
+  const cover = trip.coverPhotoUrl
+    ? `<img class="trip-cover" src="${escapeHtml(trip.coverPhotoUrl)}" alt="${escapeHtml(trip.title)}" loading="lazy" onerror="this.remove()" />`
+    : "";
   return `
-    <article class="trip-card">
-      <h3><a href="trip-detail.html?id=${trip.id}">${escapeHtml(trip.title)}</a></h3>
-      <div class="route-line">${escapeHtml(trip.startLocation ?? "?")} &rarr; ${escapeHtml(trip.endLocation ?? "?")}</div>
-      <div class="tag-list">${tags}</div>
-      <div class="trip-meta">
-        <span>By ${escapeHtml(trip.ownerName)} &middot; ${trip.durationDays ?? "?"} days</span>
-        <span class="rating">&#9733; ${rating}</span>
+    <article class="trip-card${cover ? " has-cover" : ""}">
+      ${cover}
+      <div class="trip-card-body">
+        <h3><a href="trip-detail.html?id=${trip.id}">${escapeHtml(trip.title)}</a></h3>
+        <div class="route-line">${escapeHtml(trip.startLocation ?? "?")} &rarr; ${escapeHtml(trip.endLocation ?? "?")}</div>
+        <div class="tag-list">${tags}</div>
+        <div class="trip-meta">
+          <span>By ${escapeHtml(trip.ownerName)} &middot; ${trip.durationDays ?? "?"} days</span>
+          <span class="rating">&#9733; ${rating}</span>
+        </div>
       </div>
     </article>
   `;
