@@ -81,7 +81,7 @@ function initHeroScrollEffects() {
         navbar.classList.toggle("scrolled", y > 48);
       }
       if (heroMedia && !prefersReduced && y < window.innerHeight * 1.2) {
-        heroMedia.style.transform = `translate3d(0, ${y * 0.18}px, 0) scale(1.04)`;
+        heroMedia.style.transform = y > 2 ? `translate3d(0, ${y * 0.18}px, 0) scale(1.04)` : "";
       }
       ticking = false;
     });
