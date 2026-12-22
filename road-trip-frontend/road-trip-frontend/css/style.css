@@ -9,26 +9,27 @@
 
 :root {
   color-scheme: dark;
-  --bg: #0b0e0c;
-  --bg-elevated: #121714;
-  --paper: rgba(20, 25, 22, 0.86);
-  --paper-solid: #151b17;
-  --surface-alt: #1b221e;
-  --ink: #f4efe6;
-  --ink-soft: #b8b2a7;
-  --ink-muted: #848078;
-  --line: rgba(244, 239, 230, 0.12);
-  --line-strong: rgba(244, 239, 230, 0.24);
-  --amber: #d98a4e;
-  --amber-hover: #e59c64;
-  --pine: #d98a4e;
-  --rust: #d98a4e;
-  --rust-dark: #f2b785;
-  --rust-soft: rgba(217, 138, 78, 0.16);
-  --parchment: #0b0e0c;
-  --sage: #8e968f;
-  --danger: #e26d5c;
-  --success: #5cb889;
+  /* Rich Midnight Alpine Palette — deeper & warmer than flat black */
+  --bg: #080d11;
+  --bg-elevated: #0e151c;
+  --paper: rgba(15, 22, 29, 0.84);
+  --paper-solid: #111922;
+  --surface-alt: #18232e;
+  --ink: #f6f2ea;
+  --ink-soft: #b6bdc6;
+  --ink-muted: #7f8a96;
+  --line: rgba(246, 242, 230, 0.11);
+  --line-strong: rgba(246, 242, 230, 0.22);
+  --amber: #e3a256;
+  --amber-hover: #efb36b;
+  --pine: #e3a256;
+  --rust: #e3a256;
+  --rust-dark: #f4c486;
+  --rust-soft: rgba(227, 162, 86, 0.15);
+  --parchment: #080d11;
+  --sage: #8e9ba8;
+  --danger: #e47061;
+  --success: #58c290;
   --font-display: 'Instrument Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-body: 'Instrument Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-quote: 'Playfair Display', Georgia, serif;
@@ -348,9 +349,16 @@ body.has-hero-nav .navbar.scrolled {
 .band {
   padding: clamp(56px, 7vw, 92px) 0;
   position: relative;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(44, 82, 102, 0.2), transparent 46%),
+    radial-gradient(circle at 85% 80%, rgba(227, 162, 86, 0.08), transparent 44%),
+    var(--bg);
 }
 .band-alt {
-  background: var(--bg-elevated);
+  background:
+    radial-gradient(circle at 80% 15%, rgba(227, 162, 86, 0.1), transparent 42%),
+    radial-gradient(circle at 20% 85%, rgba(35, 68, 86, 0.24), transparent 48%),
+    var(--bg-elevated);
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
 }
@@ -739,7 +747,53 @@ body.has-hero-nav .navbar.scrolled {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(11, 14, 12, 0.28) 0%, rgba(11, 14, 12, 0.72) 52%, rgba(11, 14, 12, 0.96) 100%);
+  background: linear-gradient(180deg, rgba(8, 13, 17, 0.35) 0%, rgba(8, 13, 17, 0.78) 55%, rgba(8, 13, 17, 0.96) 100%);
+}
+
+/* Scenic backdrop for trip-detail.html (dynamically swapped to trip's cover photo!) */
+.detail-backdrop {
+  position: relative;
+  background:
+    linear-gradient(180deg, rgba(8, 13, 17, 0.8) 0%, rgba(8, 13, 17, 0.9) 50%, rgba(8, 13, 17, 0.96) 100%),
+    url('https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=1920&q=80') center/cover fixed no-repeat;
+}
+
+/* Clean minimal photo + place-name map popup (no heavy dark card!) */
+.leaflet-popup.photo-pin-popup .leaflet-popup-content-wrapper {
+  background: #ffffff;
+  color: #171414;
+  padding: 5px;
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+.leaflet-popup.photo-pin-popup .leaflet-popup-tip {
+  background: #ffffff;
+}
+.leaflet-popup.photo-pin-popup .leaflet-popup-content {
+  margin: 0;
+  width: auto !important;
+}
+.photo-pin-card {
+  width: 118px;
+  text-align: center;
+}
+.photo-pin-card img {
+  width: 118px;
+  height: 66px;
+  object-fit: cover;
+  border-radius: 7px;
+  display: block;
+}
+.photo-pin-card span {
+  display: block;
+  padding: 5px 4px 2px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #171414;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .aside-photo-card > * { position: relative; z-index: 2; }
 .aside-photo-card blockquote {

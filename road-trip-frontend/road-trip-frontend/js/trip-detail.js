@@ -45,11 +45,14 @@ async function drawTripRoute(stops) {
   stops.forEach((stop, i) => {
     const firstPhoto = (stop.photos && stop.photos[0] && stop.photos[0].url) || (stop.photoUrls && stop.photoUrls[0]);
     const photoHtml = firstPhoto
-      ? `<img src="${escapeHtml(firstPhoto)}" alt="${escapeHtml(stop.name)}" style="width:180px;height:100px;object-fit:cover;border-radius:6px;display:block;margin-bottom:6px;" onerror="this.remove()" />`
+      ? `<img src="${escapeHtml(firstPhoto)}" alt="${escapeHtml(stop.name)}" onerror="this.remove()" />`
       : "";
     L.marker([stop.latitude, stop.longitude])
       .addTo(stopPinsLayer)
-      .bindPopup(`<div style="min-width:150px;">${photoHtml}<strong style="color:#f4efe6;">${i + 1}. ${escapeHtml(stop.name)}</strong></div>`);
+      .bindPopup(`<div class="photo-pin-card">${photoHtml}<span>${escapeHtml(stop.name)}</span></div>`, {
+        className: "photo-pin-popup",
+        closeButton: false,
+      });
   });
 
   const straightLatLngs = stops.map((s) => [s.latitude, s.longitude]);
@@ -1049,6 +1052,22 @@ async function loadTrip() {
     document.getElementById("trip-tags").innerHTML = (trip.tags || [])
       .map((t) => `<span class="tag-pill">${escapeHtml(t)}</span>`)
       .join("");
+    // Apply the trip's own cover photo as the scenic page backdrop & header!
+    const tripCover = (trip.stops || [])
+      .flatMap((s) => (s.photos && s.photos.length ? s.photos.map((p) => p.url) : s.photoUrls || []))
+      .find(Boolean);
+    if (tripCover) {
+      const headerEl = document.querySelector(".detail-header");
+      const backdropEl = document.getElementById("detail-backdrop");
+      if (headerEl) {
+        headerEl.style.backgroundImage =
+          `linear-gradient(180deg, rgba(8, 13, 17, 0.62), rgba(8, 13, 17, 0.92)), url('${tripCover}')`;
+      }
+      if (backdropEl) {
+        backdropEl.style.backgroundImage =
+          `linear-gradient(180deg, rgba(8, 13, 17, 0.8), rgba(8, 13, 17, 0.93)), url('${tripCover}')`;
+      }
+    }
     document.getElementById("trip-description").textContent = trip.description || "No description provided.";
     document.getElementById("stat-duration").textContent = trip.durationDays ?? "—";
     document.getElementById("stat-distance").textContent = trip.totalDistanceKm ?? "—";

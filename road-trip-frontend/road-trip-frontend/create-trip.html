@@ -16,10 +16,10 @@
       Waypoint
     </a>
     <div class="nav-links">
-      <a href="index.html#curated-plans">160+ Plans</a>
-      <a href="index.html#cinema-routes">Cinema</a>
-      <a href="index.html#atlas-map">Live Map</a>
-      <a href="create-trip.html" class="active">Create Manually</a>
+      <a href="index.html#curated-plans">Routes</a>
+      <a href="index.html#cinema-routes">Film Trails</a>
+      <a href="index.html#atlas-map">Atlas</a>
+      <a href="create-trip.html" class="active">Plan a Trip</a>
     </div>
     <div id="nav-auth"></div>
   </div>
@@ -63,7 +63,7 @@
             <div class="field field-row">
               <div class="autocomplete-wrap">
                 <div class="label-with-clear">
-                  <label for="start-location" style="margin:0;">Start location (Pickup)</label>
+                  <label for="start-location" style="margin:0;">Start location</label>
                   <button type="button" class="clear-loc-btn" id="clear-start-btn" title="Clear start location" style="display:none;">&times; Clear</button>
                 </div>
                 <input type="text" id="start-location" placeholder="Search or pick on the map below…" autocomplete="off" />
@@ -71,7 +71,7 @@
               </div>
               <div class="autocomplete-wrap">
                 <div class="label-with-clear">
-                  <label for="end-location" style="margin:0;">End location (Drop)</label>
+                  <label for="end-location" style="margin:0;">End location</label>
                   <button type="button" class="clear-loc-btn" id="clear-end-btn" title="Clear end location" style="display:none;">&times; Clear</button>
                 </div>
                 <input type="text" id="end-location" placeholder="Search or pick on the map below…" autocomplete="off" />
@@ -81,13 +81,13 @@
             <div class="field">
               <div class="mode-toggle" role="group" aria-label="Choose which point to place on the map">
                 <button type="button" class="mode-btn active" data-mode="start" id="mode-start-btn">
-                  <span class="pin-swatch pin-swatch-start"></span>Set Start (Pickup)
+                  <span class="pin-swatch pin-swatch-start"></span>Set Start
                 </button>
                 <button type="button" class="mode-btn" data-mode="end" id="mode-end-btn">
-                  <span class="pin-swatch pin-swatch-end"></span>Set End (Drop)
+                  <span class="pin-swatch pin-swatch-end"></span>Set End
                 </button>
               </div>
-              <p class="map-hint" style="margin:8px 0 10px;">Click the map or drag the green/red pins to fine-tune. Distance auto-calculates along real roads.</p>
+              <p class="map-hint" style="margin:8px 0 10px;">Click the map or drag the green/red pins to adjust Start &amp; End. Distance auto-calculates along real roads.</p>
               <div class="map-wrap">
                 <div id="route-picker-map" class="map-picker"></div>
                 <button type="button" class="locate-btn" id="step1-locate-btn" title="Use my current location" aria-label="Use my current location">
@@ -179,8 +179,8 @@
         <div class="glass-panel" style="padding:22px;">
           <div class="eyebrow" style="margin-bottom:8px;">Quick Planning Tips</div>
           <ul style="margin:0;padding-left:18px;color:var(--ink-soft);font-size:0.88rem;line-height:1.75;">
-            <li>Use <strong style="color:var(--ink);">Set Start (A)</strong> and <strong style="color:var(--ink);">Set End (B)</strong> to auto-calculate real road km.</li>
-            <li>Drag green or red pins to adjust your exact pickup &amp; drop spots.</li>
+            <li>Use <strong style="color:var(--ink);">Set Start</strong> and <strong style="color:var(--ink);">Set End</strong> to auto-calculate real road km.</li>
+            <li>Drag green or red pins to adjust your exact start &amp; end spots.</li>
             <li>Press <strong style="color:var(--ink);">Enter</strong> inside search if autocomplete is slow.</li>
             <li>You can add photos, reorder stops, and launch voice navigation after saving.</li>
           </ul>

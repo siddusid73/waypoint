@@ -20,6 +20,7 @@ let endPoint = null;      // { lat, lng, label }
 let startMarker = null;
 let endMarker = null;
 let activePlanImage = null;
+let activePlanEndImage = null;
 let activePlanTitle = null;
 
 const addedStops = [];
@@ -128,21 +129,32 @@ function clearStartOrEnd(mode) {
   updateStep1RoutePreview();
 }
 
-function buildPinPopupHtml(badge, label, imgUrl) {
+function buildPinPopupHtml(label, imgUrl) {
+  const shortName = String(label || "").split(",")[0].trim() || label;
   const img = imgUrl
-    ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(label)}" style="width:190px;height:105px;object-fit:cover;border-radius:6px;display:block;margin-bottom:8px;" onerror="this.remove()" />`
+    ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(shortName)}" onerror="this.remove()" />`
     : "";
-  return `<div style="min-width:170px;">
-    ${img}
-    <div style="font-size:0.68rem;text-transform:uppercase;letter-spacing:0.08em;color:#d98a4e;font-weight:700;margin-bottom:2px;">${escapeHtml(badge)}</div>
-    <strong style="font-size:0.92rem;color:#f4efe6;display:block;line-height:1.3;">${escapeHtml(label)}</strong>
-  </div>`;
+  return `<div class="photo-pin-card">${img}<span>${escapeHtml(shortName)}</span></div>`;
+}
+
+function getDistinctCategoryPhoto(category, avoidUrl) {
+  const pool = (window.WAYPOINT_CATALOG || [])
+    .filter((p) => p.category === category && p.image && p.image !== avoidUrl)
+    .map((p) => p.image);
+  return pool[0] || "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=80";
 }
 
 async function setStartOrEnd(mode, latlng, knownLabel = null, autoZoom = false, popupImg = null) {
   const label = knownLabel || (await reverseGeocode(latlng.lat, latlng.lng));
-  const imgToUse = popupImg || activePlanImage;
-  const popupHtml = buildPinPopupHtml(mode === "start" ? "Start (Pickup)" : "End (Drop)", label, imgToUse);
+  const imgToUse = popupImg || (mode === "start" ? activePlanImage : activePlanEndImage || activePlanImage);
+  const popupHtml = buildPinPopupHtml(label, imgToUse);
+  const popupOpts = {
+    className: "photo-pin-popup",
+    autoClose: false,
+    closeOnClick: false,
+    closeButton: false,
+    offset: [0, -28],
+  };
 
   if (mode === "start") {
     startPoint = { lat: latlng.lat, lng: latlng.lng, label };
@@ -153,12 +165,13 @@ async function setStartOrEnd(mode, latlng, knownLabel = null, autoZoom = false, 
     } else {
       startMarker = L.marker(latlng, { icon: makePinIcon("start"), draggable: true })
         .addTo(routePickerMap)
-        .bindPopup(popupHtml);
+        .bindPopup(popupHtml, popupOpts);
       startMarker.on("dragend", async () => {
         const moved = startMarker.getLatLng();
         await setStartOrEnd("start", moved, null, false, activePlanImage);
       });
     }
+    startMarker.openPopup();
   } else {
     endPoint = { lat: latlng.lat, lng: latlng.lng, label };
     document.getElementById("end-location").value = label;
@@ -168,12 +181,13 @@ async function setStartOrEnd(mode, latlng, knownLabel = null, autoZoom = false, 
     } else {
       endMarker = L.marker(latlng, { icon: makePinIcon("end"), draggable: true })
         .addTo(routePickerMap)
-        .bindPopup(popupHtml);
+        .bindPopup(popupHtml, popupOpts);
       endMarker.on("dragend", async () => {
         const moved = endMarker.getLatLng();
-        await setStartOrEnd("end", moved, null, false, activePlanImage);
+        await setStartOrEnd("end", moved, null, false, activePlanEndImage || activePlanImage);
       });
     }
+    endMarker.openPopup();
   }
 
   if (autoZoom) routePickerMap.flyTo(latlng, 12, { duration: 0.6 });
@@ -530,7 +544,7 @@ async function loadCuratedPlanOnMap(plan) {
     await setStartOrEnd("start", L.latLng(startRes.lat, startRes.lon), plan.startLocation, false, plan.image);
   }
   if (endRes) {
-    await setStartOrEnd("end", L.latLng(endRes.lat, endRes.lon), plan.endLocation, false, plan.image);
+    await setStartOrEnd("end", L.latLng(endRes.lat, endRes.lon), plan.endLocation, false, activePlanEndImage || plan.image);
   }
 
   if (startRes && !endRes) {
@@ -541,8 +555,10 @@ async function loadCuratedPlanOnMap(plan) {
     if (endMarker) endMarker.openPopup();
   } else if (startRes && endRes) {
     const group = L.featureGroup([startMarker, endMarker]);
-    routePickerMap.fitBounds(group.getBounds().pad(0.28));
+    routePickerMap.fitBounds(group.getBounds().pad(0.45));
+    // Keep BOTH Start and End clean photo-name popups visible together!
     if (startMarker) startMarker.openPopup();
+    if (endMarker) endMarker.openPopup();
   } else {
     previewEl.innerHTML = `<p class="field-hint">Couldn't auto-locate those places — click the map or press Enter in Start/End search.</p>`;
   }
@@ -574,7 +590,14 @@ document.addEventListener("DOMContentLoaded", () => {
     const plan = window.WAYPOINT_CATALOG.find((p) => String(p.id) === String(planId));
     if (plan) {
       activePlanImage = plan.image || null;
+      activePlanEndImage = getDistinctCategoryPhoto(plan.category, activePlanImage);
       activePlanTitle = plan.title || null;
+      // Swap the full-page background uniquely to THIS plan's scenic image!
+      const backdrop = document.querySelector(".page-backdrop");
+      if (backdrop && plan.image) {
+        backdrop.style.backgroundImage =
+          `linear-gradient(180deg, rgba(8, 13, 17, 0.72) 0%, rgba(8, 13, 17, 0.86) 45%, rgba(8, 13, 17, 0.96) 100%), url('${plan.image}')`;
+      }
       document.getElementById("title").value = plan.title;
       document.getElementById("description").value = plan.description;
       document.getElementById("start-location").value = plan.startLocation;
@@ -585,7 +608,8 @@ document.addEventListener("DOMContentLoaded", () => {
       const imgEl = document.getElementById("aside-photo-img");
       const quoteEl = document.getElementById("aside-quote");
       const citeEl = document.getElementById("aside-cite");
-      if (imgEl && plan.image) imgEl.src = plan.image;
+      // Right card shows a DIFFERENT destination photo than the Start pin & backdrop
+      if (imgEl) imgEl.src = activePlanEndImage || plan.image;
       if (quoteEl) quoteEl.textContent = `“${plan.description}”`;
       if (citeEl) citeEl.textContent = `${plan.region} · Best season: ${plan.season}${plan.filmRef ? " · " + plan.filmRef : ""}`;
       updateClearButtons();

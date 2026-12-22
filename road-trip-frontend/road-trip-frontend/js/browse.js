@@ -128,7 +128,7 @@ function renderCatalog() {
     .join("");
 
   moreBtn.style.display = catalogShown < list.length ? "inline-flex" : "none";
-  moreBtn.textContent = `Show more (${list.length - visible.length} left)`;
+  moreBtn.textContent = "Show more";
 }
 
 function renderCatalogCategoryChips() {
