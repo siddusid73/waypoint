@@ -57,15 +57,33 @@
         </div>
         <div class="field field-row">
           <div class="autocomplete-wrap">
-            <label for="start-location">Start location</label>
-            <input type="text" id="start-location" placeholder="Search anywhere in the world…" autocomplete="off" />
+            <label for="start-location">Start location (Pickup)</label>
+            <input type="text" id="start-location" placeholder="Search or pick on the map below…" autocomplete="off" />
             <div class="autocomplete-list" id="start-location-list"></div>
           </div>
           <div class="autocomplete-wrap">
-            <label for="end-location">End location</label>
-            <input type="text" id="end-location" placeholder="Search anywhere in the world…" autocomplete="off" />
+            <label for="end-location">End location (Drop)</label>
+            <input type="text" id="end-location" placeholder="Search or pick on the map below…" autocomplete="off" />
             <div class="autocomplete-list" id="end-location-list"></div>
           </div>
+        </div>
+        <div class="field">
+          <div class="mode-toggle" role="group" aria-label="Choose which point to place on the map">
+            <button type="button" class="mode-btn active" data-mode="start" id="mode-start-btn">
+              <span class="pin-swatch pin-swatch-start"></span>Set Start (Pickup)
+            </button>
+            <button type="button" class="mode-btn" data-mode="end" id="mode-end-btn">
+              <span class="pin-swatch pin-swatch-end"></span>Set End (Drop)
+            </button>
+          </div>
+          <p class="map-hint" style="margin:6px 0 10px;">Click the map or drag the green/red pins to fine-tune. Distance auto-calculates along real roads.</p>
+          <div class="map-wrap">
+            <div id="route-picker-map" class="map-picker"></div>
+            <button type="button" class="locate-btn" id="step1-locate-btn" title="Use my current location" aria-label="Use my current location">
+              <svg data-lucide="locate-fixed"></svg>
+            </button>
+          </div>
+          <div id="step1-route-preview"></div>
         </div>
         <div class="field field-row">
           <div>
@@ -149,6 +167,7 @@
 <script src="js/api.js"></script>
 <script src="js/theme.js"></script>
 <script src="js/nav.js"></script>
+<script src="js/routing.js"></script>
 <script src="js/geocode.js"></script>
 <script src="js/create-trip.js"></script>
 </body>

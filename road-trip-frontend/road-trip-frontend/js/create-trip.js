@@ -1,19 +1,44 @@
-/* Create/edit trip: step 1 (details) -> step 2 (click-to-add stops on a map). */
+/* Create/edit trip:
+   Step 1: Details + interactive Pickup (Start) / Drop (End) map with live OSRM route preview.
+   Step 2: Add/manage extra stops along the way (click, drag, search, or current GPS location). */
 
 let currentTripId = null;
 let pendingLatLng = null;
 let stopCount = 0;
 let stopMap;
+let routePickerMap;
+let stopMarkersLayer = null;
+let step1RouteLayer = null;
+let pendingMarker = null;
+let userLocationMarker = null;
+let step1UserMarker = null;
+
+// Step 1 Pickup / Drop state
+let pickerMode = "start"; // "start" | "end"
+let startPoint = null;    // { lat, lng, label }
+let endPoint = null;      // { lat, lng, label }
+let startMarker = null;
+let endMarker = null;
+
+const addedStops = [];
+const OSM_TILE_URL = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
 
 function showStep(n) {
   document.querySelectorAll(".step-panel").forEach((p) => p.classList.remove("active"));
   document.getElementById("step-" + n).classList.add("active");
-  // The step-2 map was created while its panel was hidden (0x0 size). Tell
-  // Leaflet to re-measure now that it is visible, or tiles/clicks are misaligned.
+
+  if (n === 1 && routePickerMap) {
+    setTimeout(() => routePickerMap.invalidateSize(), 60);
+  }
   if (n === 2 && stopMap) {
     setTimeout(() => {
       stopMap.invalidateSize();
-      if (userLocationMarker) stopMap.panTo(userLocationMarker.getLatLng());
+      if (addedStops.length) {
+        const group = L.featureGroup(addedStops.map((s) => L.marker([s.latitude, s.longitude])));
+        stopMap.fitBounds(group.getBounds().pad(0.25), { maxZoom: 13 });
+      } else if (userLocationMarker) {
+        stopMap.panTo(userLocationMarker.getLatLng());
+      }
     }, 60);
   }
   document.querySelectorAll(".step-pill").forEach((p) => p.classList.remove("active"));
@@ -21,20 +46,35 @@ function showStep(n) {
   if (n === 2) document.getElementById("step-pill-1").classList.add("done");
 }
 
-let pendingMarker = null;
-let userLocationMarker = null;
-const OSM_TILE_URL = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
+function makePinIcon(kind) {
+  const cls = kind === "start" ? "custom-pin pin-start" : "custom-pin pin-end";
+  const label = kind === "start" ? "A" : "B";
+  return L.divIcon({
+    className: "",
+    html: `<div class="${cls}"><span>${label}</span></div>`,
+    iconSize: [30, 30],
+    iconAnchor: [15, 34],
+  });
+}
 
-/** Moves the map to the user's live GPS spot and draws a blue "You are here" dot. */
-async function centerMapOnUser(map, zoom = 14) {
+function makeUserDotIcon() {
+  return L.divIcon({ className: "user-dot", iconSize: [16, 16], iconAnchor: [8, 8] });
+}
+
+/** Moves a map to the user's live GPS spot and draws a blue "You are here" dot. */
+async function centerMapOnUser(map, zoom = 14, isStep1 = false) {
   try {
     const { lat, lon } = await getCurrentBrowserLocation();
     const here = L.latLng(lat, lon);
     map.setView(here, zoom);
 
-    const icon = L.divIcon({ className: "user-dot", iconSize: [16, 16], iconAnchor: [8, 8] });
-    if (userLocationMarker) map.removeLayer(userLocationMarker);
-    userLocationMarker = L.marker(here, { icon, interactive: false }).addTo(map);
+    if (isStep1) {
+      if (step1UserMarker) map.removeLayer(step1UserMarker);
+      step1UserMarker = L.marker(here, { icon: makeUserDotIcon(), interactive: false }).addTo(map);
+    } else {
+      if (userLocationMarker) map.removeLayer(userLocationMarker);
+      userLocationMarker = L.marker(here, { icon: makeUserDotIcon(), interactive: false }).addTo(map);
+    }
     return here;
   } catch (err) {
     console.info("Could not center on user location:", err.message);
@@ -42,11 +82,120 @@ async function centerMapOnUser(map, zoom = 14) {
   }
 }
 
-function initStopMap() {
-  stopMap = L.map("stop-map", { attributionControl: false, minZoom: 2, maxBounds: [[-85, -180], [85, 180]], maxBoundsViscosity: 1.0 }).setView([20, 10], 2);
-  L.tileLayer(OSM_TILE_URL, { attribution: "&copy; OpenStreetMap contributors" }).addTo(stopMap);
+/* ----------------------------------------------------- STEP 1: PICKUP / DROP MAP */
 
-  centerMapOnUser(stopMap, 14);
+function setPickerMode(mode) {
+  pickerMode = mode;
+  document.getElementById("mode-start-btn").classList.toggle("active", mode === "start");
+  document.getElementById("mode-end-btn").classList.toggle("active", mode === "end");
+}
+
+async function setStartOrEnd(mode, latlng, knownLabel = null, autoZoom = false) {
+  const label = knownLabel || (await reverseGeocode(latlng.lat, latlng.lng));
+
+  if (mode === "start") {
+    startPoint = { lat: latlng.lat, lng: latlng.lng, label };
+    document.getElementById("start-location").value = label;
+    if (startMarker) {
+      startMarker.setLatLng(latlng);
+    } else {
+      startMarker = L.marker(latlng, { icon: makePinIcon("start"), draggable: true })
+        .addTo(routePickerMap)
+        .bindPopup("Start (Pickup)");
+      startMarker.on("dragend", async () => {
+        const moved = startMarker.getLatLng();
+        await setStartOrEnd("start", moved, null, false);
+      });
+    }
+  } else {
+    endPoint = { lat: latlng.lat, lng: latlng.lng, label };
+    document.getElementById("end-location").value = label;
+    if (endMarker) {
+      endMarker.setLatLng(latlng);
+    } else {
+      endMarker = L.marker(latlng, { icon: makePinIcon("end"), draggable: true })
+        .addTo(routePickerMap)
+        .bindPopup("End (Drop)");
+      endMarker.on("dragend", async () => {
+        const moved = endMarker.getLatLng();
+        await setStartOrEnd("end", moved, null, false);
+      });
+    }
+  }
+
+  if (autoZoom) routePickerMap.flyTo(latlng, 12, { duration: 0.6 });
+  updateStep1RoutePreview();
+}
+
+async function updateStep1RoutePreview() {
+  if (!step1RouteLayer) return;
+  step1RouteLayer.clearLayers();
+  const previewEl = document.getElementById("step1-route-preview");
+
+  if (!startPoint || !endPoint) {
+    previewEl.innerHTML = "";
+    return;
+  }
+
+  previewEl.innerHTML = `<div class="route-info-badge"><span class="spinner"></span>Calculating road route…</div>`;
+  const route = await calculateDrivingRoute([
+    { latitude: startPoint.lat, longitude: startPoint.lng },
+    { latitude: endPoint.lat, longitude: endPoint.lng },
+  ]);
+
+  if (route) {
+    L.polyline(route.coordinates, { color: "#a8512f", weight: 4, opacity: 0.9 }).addTo(step1RouteLayer);
+    routePickerMap.fitBounds(L.latLngBounds(route.coordinates).pad(0.2));
+    document.getElementById("total-distance").value = route.distanceKm;
+    previewEl.innerHTML = `
+      <div class="route-info-badge">
+        <span class="seg"><svg data-lucide="route"></svg>Road route: <strong>${route.distanceKm} km</strong></span>
+        <span class="seg"><svg data-lucide="clock"></svg>~<strong>${formatDuration(route.durationMin)}</strong> driving</span>
+      </div>`;
+    if (window.lucide) lucide.createIcons();
+  } else {
+    const line = [[startPoint.lat, startPoint.lng], [endPoint.lat, endPoint.lng]];
+    L.polyline(line, { color: "#a8512f", weight: 3, dashArray: "6 6" }).addTo(step1RouteLayer);
+    routePickerMap.fitBounds(L.latLngBounds(line).pad(0.25));
+    previewEl.innerHTML = `<p class="field-hint">Couldn't reach routing service — straight-line preview shown.</p>`;
+  }
+}
+
+function initRoutePickerMap() {
+  routePickerMap = L.map("route-picker-map", {
+    attributionControl: false,
+    minZoom: 2,
+    maxBounds: [[-85, -180], [85, 180]],
+    maxBoundsViscosity: 1.0,
+  }).setView([20.59, 78.96], 5);
+
+  L.tileLayer(OSM_TILE_URL, { attribution: "&copy; OpenStreetMap contributors" }).addTo(routePickerMap);
+  step1RouteLayer = L.layerGroup().addTo(routePickerMap);
+
+  centerMapOnUser(routePickerMap, 13, true);
+
+  routePickerMap.on("click", async (e) => {
+    await setStartOrEnd(pickerMode, e.latlng, null, false);
+    // Smooth UX like Rapido/Uber: after setting Start, auto-switch to End!
+    if (pickerMode === "start" && !endPoint) {
+      setPickerMode("end");
+    }
+  });
+}
+
+/* ----------------------------------------------------------- STEP 2: STOPS MAP */
+
+function initStopMap() {
+  stopMap = L.map("stop-map", {
+    attributionControl: false,
+    minZoom: 2,
+    maxBounds: [[-85, -180], [85, 180]],
+    maxBoundsViscosity: 1.0,
+  }).setView([20.59, 78.96], 5);
+  L.tileLayer(OSM_TILE_URL, { attribution: "&copy; OpenStreetMap contributors" }).addTo(stopMap);
+  stopMarkersLayer = L.layerGroup().addTo(stopMap);
+
+  centerMapOnUser(stopMap, 14, false);
 
   stopMap.on("click", (e) => placePendingMarker(e.latlng));
 
@@ -56,7 +205,6 @@ function initStopMap() {
   };
 }
 
-/** Shared by "click map", "drag pin", "current location", and "search". */
 function placePendingMarker(latlng) {
   pendingLatLng = latlng;
   if (pendingMarker) {
@@ -74,7 +222,16 @@ function placePendingMarker(latlng) {
   document.getElementById("add-stop-btn").textContent = "Add this stop";
 }
 
-/** Worldwide place search (Nominatim) for picking a stop without knowing exact coordinates. */
+function redrawSavedStopMarkers() {
+  if (!stopMarkersLayer) return;
+  stopMarkersLayer.clearLayers();
+  addedStops.forEach((s, i) => {
+    L.marker([s.latitude, s.longitude])
+      .addTo(stopMarkersLayer)
+      .bindPopup(`${i + 1}. ${escapeHtml(s.name)}`);
+  });
+}
+
 function initPlaceSearch() {
   const input = document.getElementById("place-search");
   const list = document.getElementById("place-search-list");
@@ -84,21 +241,20 @@ function initPlaceSearch() {
     stopMap.flyTo(latlng, 13, { duration: 0.8 });
     placePendingMarker(latlng);
 
-    // Pre-fill the stop name with a short version of the place's full address.
     const shortName = result.displayName.split(",")[0];
     const nameInput = document.getElementById("stop-name");
     if (!nameInput.value.trim()) nameInput.value = shortName;
-
     input.value = result.displayName;
   });
 }
 
-/** Worldwide autocomplete for the plain-text start/end location fields in Step 1. */
-function initLocationFieldAutocomplete(inputId, listId) {
+function initLocationFieldAutocomplete(inputId, listId, mode) {
   const input = document.getElementById(inputId);
   const list = document.getElementById(listId);
-  attachGeocodeAutocomplete(input, list, (result) => {
+  attachGeocodeAutocomplete(input, list, async (result) => {
     input.value = result.displayName;
+    await setStartOrEnd(mode, L.latLng(result.lat, result.lon), result.displayName, true);
+    if (mode === "start" && !endPoint) setPickerMode("end");
   });
 }
 
@@ -117,17 +273,39 @@ function renderStopDraftList(stops) {
           <strong>${escapeHtml(s.name)}</strong>
           <span>${s.dayNumber ? "Day " + s.dayNumber + " · " : ""}${s.latitude.toFixed(3)}, ${s.longitude.toFixed(3)}</span>
         </div>
+        <button type="button" class="remove-stop-btn" data-stop-id="${s.id}" data-idx="${i}">Remove</button>
       </li>`
     )
     .join("");
-}
 
-const addedStops = [];
+  el.querySelectorAll(".remove-stop-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const stopId = Number(btn.dataset.stopId);
+      const idx = Number(btn.dataset.idx);
+      if (!confirm("Remove this stop from the trip?")) return;
+      btn.disabled = true;
+      try {
+        await Api.deleteStop(currentTripId, stopId);
+        addedStops.splice(idx, 1);
+        stopCount = addedStops.length;
+        renderStopDraftList(addedStops);
+        redrawSavedStopMarkers();
+      } catch (err) {
+        btn.disabled = false;
+        alert(err.message);
+      }
+    });
+  });
+}
 
 async function handleAddStop() {
   const name = document.getElementById("stop-name").value.trim();
   if (!name) { alert("Give this stop a name first."); return; }
   if (!pendingLatLng) { alert("Click the map to choose a location first."); return; }
+
+  const btn = document.getElementById("add-stop-btn");
+  btn.disabled = true;
+  btn.textContent = "Saving stop…";
 
   const payload = {
     name,
@@ -140,20 +318,22 @@ async function handleAddStop() {
 
   try {
     const saved = await Api.addStop(currentTripId, payload);
-    stopCount++;
     addedStops.push(saved);
+    stopCount = addedStops.length;
     renderStopDraftList(addedStops);
+    redrawSavedStopMarkers();
 
-    L.marker([saved.latitude, saved.longitude]).addTo(stopMap).bindPopup(`${stopCount}. ${escapeHtml(saved.name)}`);
     window.__clearPendingMarker();
     pendingLatLng = null;
 
     document.getElementById("stop-name").value = "";
     document.getElementById("stop-day").value = "";
     document.getElementById("stop-description").value = "";
-    document.getElementById("add-stop-btn").disabled = true;
-    document.getElementById("add-stop-btn").textContent = "Click the map first";
+    btn.disabled = true;
+    btn.textContent = "Click the map first";
   } catch (err) {
+    btn.disabled = false;
+    btn.textContent = "Add this stop";
     alert(err.message);
   }
 }
@@ -161,6 +341,8 @@ async function handleAddStop() {
 async function handleStep1Submit(e) {
   e.preventDefault();
   const alertBox = document.getElementById("alert-box");
+  const submitBtn = document.getElementById("step1-submit");
+  const wasNewTrip = !currentTripId;
 
   const tagNames = document
     .getElementById("tags").value.split(",")
@@ -178,21 +360,66 @@ async function handleStep1Submit(e) {
     tagNames,
   };
 
+  submitBtn.disabled = true;
+  const origText = submitBtn.textContent;
+  submitBtn.textContent = "Saving…";
+
   try {
     const trip = currentTripId
       ? await Api.updateTrip(currentTripId, payload)
       : await Api.createTrip(payload);
     currentTripId = trip.id;
     document.getElementById("finish-btn").href = `trip-detail.html?id=${trip.id}`;
+
+    // Auto-save Start & End pins as stops on a brand-new trip so the driving route renders immediately!
+    if (wasNewTrip && !addedStops.length) {
+      if (startPoint) {
+        const s1 = await Api.addStop(currentTripId, {
+          name: startPoint.label.split(",")[0] || "Start",
+          latitude: startPoint.lat,
+          longitude: startPoint.lng,
+          description: "Starting point",
+          stopOrder: 1,
+          dayNumber: 1,
+        });
+        addedStops.push(s1);
+      }
+      if (endPoint) {
+        const s2 = await Api.addStop(currentTripId, {
+          name: endPoint.label.split(",")[0] || "Destination",
+          latitude: endPoint.lat,
+          longitude: endPoint.lng,
+          description: "Destination",
+          stopOrder: addedStops.length + 1,
+          dayNumber: payload.durationDays || null,
+        });
+        addedStops.push(s2);
+      }
+      stopCount = addedStops.length;
+      renderStopDraftList(addedStops);
+      redrawSavedStopMarkers();
+    }
+
+    alertBox.style.display = "none";
     showStep(2);
   } catch (err) {
     showAlert(alertBox, err.message, "error");
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = origText;
   }
 }
 
 async function prefillForEdit(tripId) {
   try {
     const trip = await Api.getTrip(tripId);
+    const user = getUser();
+    if (!user || user.userId !== trip.ownerId) {
+      document.getElementById("form-wrap").innerHTML =
+        `<div class="empty-state">You do not have permission to edit this trip. <a href="index.html">Back to Browse</a></div>`;
+      return;
+    }
+
     document.getElementById("page-title").textContent = "Edit trip";
     document.getElementById("step1-submit").textContent = "Save changes →";
     document.getElementById("title").value = trip.title;
@@ -203,8 +430,26 @@ async function prefillForEdit(tripId) {
     document.getElementById("total-distance").value = trip.totalDistanceKm ?? "";
     document.getElementById("visibility").value = trip.visibility;
     document.getElementById("tags").value = (trip.tags || []).join(", ");
+
     currentTripId = trip.id;
-    stopCount = trip.stops.length;
+    document.getElementById("finish-btn").href = `trip-detail.html?id=${trip.id}`;
+
+    // Restore existing stops onto the draft list and Step 2 map
+    addedStops.length = 0;
+    (trip.stops || []).forEach((s) => addedStops.push(s));
+    stopCount = addedStops.length;
+    renderStopDraftList(addedStops);
+    redrawSavedStopMarkers();
+
+    // If the trip has 2+ stops, preview its start/end pins on the Step 1 map too
+    if (addedStops.length >= 1) {
+      const first = addedStops[0];
+      await setStartOrEnd("start", L.latLng(first.latitude, first.longitude), trip.startLocation || first.name, false);
+    }
+    if (addedStops.length >= 2) {
+      const last = addedStops[addedStops.length - 1];
+      await setStartOrEnd("end", L.latLng(last.latitude, last.longitude), trip.endLocation || last.name, false);
+    }
   } catch (err) {
     alert("Could not load this trip for editing: " + err.message);
   }
@@ -217,23 +462,41 @@ document.addEventListener("DOMContentLoaded", () => {
     return;
   }
 
+  initRoutePickerMap();
   initStopMap();
   initPlaceSearch();
-  initLocationFieldAutocomplete("start-location", "start-location-list");
-  initLocationFieldAutocomplete("end-location", "end-location-list");
+  initLocationFieldAutocomplete("start-location", "start-location-list", "start");
+  initLocationFieldAutocomplete("end-location", "end-location-list", "end");
   if (window.lucide) lucide.createIcons();
 
   const editId = new URLSearchParams(window.location.search).get("edit");
   if (editId) prefillForEdit(editId);
 
+  document.getElementById("mode-start-btn").addEventListener("click", () => setPickerMode("start"));
+  document.getElementById("mode-end-btn").addEventListener("click", () => setPickerMode("end"));
   document.getElementById("trip-form").addEventListener("submit", handleStep1Submit);
   document.getElementById("add-stop-btn").addEventListener("click", handleAddStop);
   document.getElementById("back-btn").addEventListener("click", () => showStep(1));
 
+  // Step 1 floating GPS button -> jumps to blue dot and fills active pin (Start/End)
+  document.getElementById("step1-locate-btn").addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    const here = await centerMapOnUser(routePickerMap, 15, true);
+    btn.disabled = false;
+    if (!here) {
+      alert("Could not get your location. Please allow location permission in your browser.");
+      return;
+    }
+    await setStartOrEnd(pickerMode, here, null, false);
+    if (pickerMode === "start" && !endPoint) setPickerMode("end");
+  });
+
+  // Step 2 floating GPS button -> jumps to blue dot and drops draggable stop pin
   document.getElementById("locate-me-btn").addEventListener("click", async (e) => {
     const btn = e.currentTarget;
     btn.disabled = true;
-    const here = await centerMapOnUser(stopMap, 15);
+    const here = await centerMapOnUser(stopMap, 15, false);
     btn.disabled = false;
     if (!here) {
       alert("Could not get your location. Please allow location permission in your browser.");

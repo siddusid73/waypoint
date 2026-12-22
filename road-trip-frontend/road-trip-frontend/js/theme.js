@@ -30,6 +30,8 @@ function setTheme(key) {
  */
 function registerThemedMap(_map, _layer) {}
 
+let themeOutsideClickBound = false;
+
 function renderThemeSwitcher() {
   const slot = document.getElementById("theme-switcher-slot");
   if (!slot) return;
@@ -59,7 +61,13 @@ function renderThemeSwitcher() {
     e.stopPropagation();
     menu.classList.toggle("open");
   });
-  document.addEventListener("click", () => menu.classList.remove("open"));
+  if (!themeOutsideClickBound) {
+    document.addEventListener("click", () => {
+      const openMenu = document.getElementById("theme-menu");
+      if (openMenu) openMenu.classList.remove("open");
+    });
+    themeOutsideClickBound = true;
+  }
 
   slot.querySelectorAll(".theme-option").forEach((opt) => {
     opt.addEventListener("click", () => setTheme(opt.dataset.themeKey));

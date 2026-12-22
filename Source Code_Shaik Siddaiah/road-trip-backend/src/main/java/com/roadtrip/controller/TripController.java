@@ -45,8 +45,9 @@ public class TripController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<TripResponse> getTrip(@PathVariable Long id) {
-        return ResponseEntity.ok(tripService.getTripById(id));
+    public ResponseEntity<TripResponse> getTrip(@PathVariable Long id, Authentication authentication) {
+        String viewerEmail = (authentication != null) ? authentication.getName() : null;
+        return ResponseEntity.ok(tripService.getTripById(id, viewerEmail));
     }
 
     @PostMapping

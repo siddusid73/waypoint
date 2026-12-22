@@ -18,6 +18,17 @@ function photonLabel(p) {
   return parts.filter((part, i) => part !== parts[i - 1]).join(", ");
 }
 
+/** Small fetch helper with a timeout so blocked endpoints fail fast instead of hanging 20+ seconds. */
+async function geocodeFetch(url, ms = 4000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try {
+    return await fetch(url, { signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Searches for a place name anywhere in the world.
  * Returns [{ displayName, lat, lon, type }]. THROWS on network/HTTP failure so
@@ -27,7 +38,7 @@ async function geocodeSearch(query, limit = 6) {
   if (!query || query.trim().length < 2) return [];
 
   const params = new URLSearchParams({ q: query.trim(), limit: String(limit), lang: "en" });
-  const response = await fetch(`${PHOTON_BASE}?${params.toString()}`);
+  const response = await geocodeFetch(`${PHOTON_BASE}?${params.toString()}`, 4000);
   if (!response.ok) {
     throw new Error("Place search returned HTTP " + response.status);
   }
@@ -50,7 +61,7 @@ async function nominatimSearch(query, limit = 6) {
     format: "jsonv2",
     limit: String(limit),
   });
-  const response = await fetch(`https://nominatim.openstreetmap.org/search?${params.toString()}`);
+  const response = await geocodeFetch(`https://nominatim.openstreetmap.org/search?${params.toString()}`, 8000);
   if (!response.ok) throw new Error("Nominatim returned HTTP " + response.status);
   const data = await response.json();
   return (data || []).map((item) => ({
@@ -70,6 +81,31 @@ function attachGeocodeAutocomplete(inputEl, listEl, onSelect) {
   let debounceTimer = null;
   let currentResults = [];
 
+  async function runFallbackSearch(query) {
+    listEl.innerHTML = `<div class="autocomplete-item" style="color:var(--sage);cursor:default;"><span class="spinner"></span>Searching OpenStreetMap…</div>`;
+    listEl.classList.add("open");
+    try {
+      currentResults = await nominatimSearch(query);
+      renderList();
+    } catch (fallbackErr) {
+      listEl.innerHTML = `<div class="autocomplete-item" style="color:var(--danger);cursor:default;">
+        Search is unavailable right now (${escapeHtml(fallbackErr.message)}). You can still click the map directly.
+      </div>`;
+    }
+  }
+
+  // Pressing Enter triggers an explicit OpenStreetMap Nominatim search (policy-friendly)
+  inputEl.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      const query = inputEl.value.trim();
+      if (query.length >= 2) {
+        e.preventDefault();
+        clearTimeout(debounceTimer);
+        runFallbackSearch(query);
+      }
+    }
+  });
+
   inputEl.addEventListener("input", () => {
     clearTimeout(debounceTimer);
     const query = inputEl.value.trim();
@@ -85,22 +121,12 @@ function attachGeocodeAutocomplete(inputEl, listEl, onSelect) {
         renderList();
       } catch (err) {
         console.warn("Photon search failed, offering Nominatim button:", err);
-        listEl.innerHTML = `<div class="autocomplete-item" id="fallback-search-btn" style="color:var(--pine);font-weight:600;">
-          <svg data-lucide="search"></svg><span>Search "${escapeHtml(query)}" on OpenStreetMap</span>
+        listEl.innerHTML = `<div class="autocomplete-item fallback-search-btn" style="color:var(--pine);font-weight:600;">
+          <svg data-lucide="search"></svg><span>Search "${escapeHtml(query)}" on OpenStreetMap (or press Enter)</span>
         </div>`;
         if (window.lucide) lucide.createIcons();
         listEl.classList.add("open");
-        listEl.querySelector("#fallback-search-btn").addEventListener("click", async () => {
-          listEl.innerHTML = `<div class="autocomplete-item" style="color:var(--sage);cursor:default;"><span class="spinner"></span>Searching…</div>`;
-          try {
-            currentResults = await nominatimSearch(query);
-            renderList();
-          } catch (fallbackErr) {
-            listEl.innerHTML = `<div class="autocomplete-item" style="color:var(--danger);cursor:default;">
-              Search is unavailable right now (${escapeHtml(fallbackErr.message)}).
-            </div>`;
-          }
-        });
+        listEl.querySelector(".fallback-search-btn").addEventListener("click", () => runFallbackSearch(query));
       }
     }, 400); // debounce - avoid hammering the free public endpoint
   });
@@ -143,9 +169,9 @@ function attachGeocodeAutocomplete(inputEl, listEl, onSelect) {
  * If both fail, falls back to formatted coordinates so the button always works.
  */
 async function reverseGeocode(lat, lon) {
-  // 1) Try Photon reverse
+  // 1) Try Photon reverse (fast 4s timeout)
   try {
-    const r = await fetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}&lang=en`);
+    const r = await geocodeFetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}&lang=en`, 4000);
     if (r.ok) {
       const data = await r.json();
       const first = data.features && data.features[0];
@@ -160,8 +186,9 @@ async function reverseGeocode(lat, lon) {
 
   // 2) Fallback: OpenStreetMap Nominatim (single user click = OK under fair-use)
   try {
-    const r = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`
+    const r = await geocodeFetch(
+      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`,
+      8000
     );
     if (r.ok) {
       const data = await r.json();

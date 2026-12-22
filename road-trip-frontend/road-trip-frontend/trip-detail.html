@@ -37,6 +37,7 @@
           <div class="detail-owner" id="trip-owner"></div>
           <h1 id="trip-title"></h1>
           <div class="route-line" id="trip-route"></div>
+          <div class="tag-list detail-tags" id="trip-tags"></div>
         </div>
         <div class="owner-actions" id="owner-actions" style="display:none;">
           <a href="#" id="edit-link" class="btn btn-secondary btn-sm"><svg data-lucide="pencil"></svg>Edit trip</a>
@@ -58,7 +59,22 @@
     <div class="detail-grid">
       <div>
         <h2><svg data-lucide="map" style="width:20px;height:20px;vertical-align:-3px;margin-right:6px;"></svg>Route</h2>
-        <div id="detail-map" class="detail-map"></div>
+        <div class="detail-map-wrap">
+          <div id="detail-map" class="detail-map"></div>
+          <button type="button" class="locate-btn" id="detail-locate-btn" title="Start / stop live location tracking" aria-label="Toggle live location tracking">
+            <svg data-lucide="locate-fixed"></svg>
+          </button>
+        </div>
+
+        <div class="turns-panel" id="turns-panel" style="display:none;">
+          <div class="turns-header">
+            <h2 style="margin:0;"><svg data-lucide="corner-up-right" style="width:20px;height:20px;vertical-align:-3px;margin-right:6px;"></svg>Turn-by-turn directions</h2>
+            <button type="button" class="btn btn-secondary btn-sm" id="voice-toggle-btn">
+              <svg data-lucide="volume-2"></svg><span>Voice: Off</span>
+            </button>
+          </div>
+          <ol class="turn-list" id="turn-list"></ol>
+        </div>
 
         <div class="nearby-panel">
           <h2 style="margin-top:28px;"><svg data-lucide="sparkles" style="width:20px;height:20px;vertical-align:-3px;margin-right:6px;"></svg>Nearby along this route</h2>

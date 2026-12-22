@@ -4,6 +4,11 @@ let detailMap = null;
 let nearbyMarkerLayer = null;
 let currentTrip = null;
 let activeNearbyCategory = null;
+let liveWatchId = null;
+let liveUserMarker = null;
+let routeSteps = [];
+let voiceEnabled = false;
+let lastSpokenStepIdx = -1;
 
 function getTripIdFromUrl() {
   return new URLSearchParams(window.location.search).get("id");
@@ -42,6 +47,8 @@ async function renderMap(stops) {
           <span class="seg"><svg data-lucide="route"></svg>Real driving route: <strong>${route.distanceKm} km</strong></span>
           <span class="seg"><svg data-lucide="clock"></svg>~<strong>${formatDuration(route.durationMin)}</strong> driving</span>
         </div>`;
+      routeSteps = route.steps || [];
+      renderTurnDirections(routeSteps);
       if (window.lucide) lucide.createIcons();
       return;
     }
@@ -53,6 +60,121 @@ async function renderMap(stops) {
   if (stops.length >= 2) {
     routeInfoEl.innerHTML = `<p class="field-hint">Couldn't reach the live routing service — showing a straight-line preview instead.</p>`;
   }
+}
+
+/* ------------------------------------------------------ TURN-BY-TURN & VOICE */
+
+function speakText(text) {
+  if (!("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = "en-US";
+  utter.rate = 1.0;
+  window.speechSynthesis.speak(utter);
+}
+
+function renderTurnDirections(steps) {
+  const panel = document.getElementById("turns-panel");
+  const list = document.getElementById("turn-list");
+  if (!panel || !list || !steps.length) return;
+
+  panel.style.display = "block";
+  list.innerHTML = steps
+    .map(
+      (s, i) => `
+      <li class="turn-item" data-idx="${i}">
+        <span class="turn-idx">${i + 1}</span>
+        <div class="turn-body">
+          <strong>${escapeHtml(s.instruction)}</strong>
+          <span>${formatStepDistance(s.distanceM)}${s.durationMin ? " · ~" + s.durationMin + " min" : ""}</span>
+        </div>
+      </li>`
+    )
+    .join("");
+
+  list.querySelectorAll(".turn-item").forEach((item) => {
+    item.addEventListener("click", () => {
+      const step = steps[Number(item.dataset.idx)];
+      list.querySelectorAll(".turn-item").forEach((el) => el.classList.remove("active"));
+      item.classList.add("active");
+      if (step.lat != null && step.lng != null && detailMap) {
+        detailMap.flyTo([step.lat, step.lng], 15, { duration: 0.6 });
+      }
+      if (voiceEnabled) {
+        speakText(`${step.instruction}. Continue for ${formatStepDistance(step.distanceM)}.`);
+      }
+    });
+  });
+
+  const voiceBtn = document.getElementById("voice-toggle-btn");
+  if (voiceBtn) {
+    voiceBtn.onclick = () => {
+      voiceEnabled = !voiceEnabled;
+      voiceBtn.classList.toggle("active", voiceEnabled);
+      voiceBtn.querySelector("span").textContent = voiceEnabled ? "Voice: On" : "Voice: Off";
+      if (voiceEnabled && steps[0]) {
+        speakText(`Voice guidance enabled. ${steps[0].instruction}.`);
+      } else if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }
+}
+
+/** Toggles live GPS tracking ("blue dot") on the trip route map inside Waypoint. */
+function setupLiveTrackingButton() {
+  const btn = document.getElementById("detail-locate-btn");
+  if (!btn || !detailMap) return;
+
+  btn.addEventListener("click", () => {
+    if (!navigator.geolocation) {
+      alert("Your browser does not support location tracking.");
+      return;
+    }
+    if (liveWatchId !== null) {
+      navigator.geolocation.clearWatch(liveWatchId);
+      liveWatchId = null;
+      btn.classList.remove("tracking");
+      return;
+    }
+
+    btn.classList.add("tracking");
+    let firstFix = true;
+    liveWatchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        const here = L.latLng(pos.coords.latitude, pos.coords.longitude);
+        const icon = L.divIcon({ className: "user-dot", iconSize: [16, 16], iconAnchor: [8, 8] });
+        if (liveUserMarker) liveUserMarker.setLatLng(here);
+        else liveUserMarker = L.marker(here, { icon, interactive: false }).addTo(detailMap);
+
+        if (firstFix) {
+          detailMap.flyTo(here, 14, { duration: 0.8 });
+          firstFix = false;
+        }
+
+        // Speak the upcoming turn when the user comes within 120 meters of a maneuver
+        if (voiceEnabled && routeSteps.length) {
+          for (let i = lastSpokenStepIdx + 1; i < routeSteps.length; i++) {
+            const s = routeSteps[i];
+            if (s.lat == null || s.lng == null) continue;
+            const distKm = haversineKm(here.lat, here.lng, s.lat, s.lng);
+            if (distKm <= 0.12) {
+              lastSpokenStepIdx = i;
+              speakText(s.instruction);
+              break;
+            }
+          }
+        }
+      },
+      () => {
+        alert("Could not track your location. Please allow location permission.");
+        if (liveWatchId !== null) navigator.geolocation.clearWatch(liveWatchId);
+        liveWatchId = null;
+        btn.classList.remove("tracking");
+      },
+      { enableHighAccuracy: true, maximumAge: 5000 }
+    );
+  });
 }
 
 /* ---------------------------------------------------------------- NEARBY PLACES */
@@ -106,29 +228,35 @@ async function loadNearbyForCategory(categoryKey) {
   }
 
   const icon = PLACE_CATEGORIES[categoryKey].icon;
-  listEl.innerHTML = places
-    .slice(0, 20)
+  const sortedPlaces = places
     .map((p) => {
       const nearestStop = currentTrip.stops.reduce((best, s) => {
         const d = haversineKm(p.lat, p.lon, s.latitude, s.longitude);
         return d < best ? d : best;
       }, Infinity);
-      return `
+      return { ...p, nearestStop };
+    })
+    .sort((a, b) => a.nearestStop - b.nearestStop)
+    .slice(0, 20);
+
+  listEl.innerHTML = sortedPlaces
+    .map(
+      (p) => `
       <li class="nearby-item">
         <div class="nearby-icon"><svg data-lucide="${icon}"></svg></div>
         <div class="nearby-info">
           <strong>${escapeHtml(p.name)}</strong>
-          <span>${nearestStop.toFixed(1)} km from nearest stop</span>
+          <span>${p.nearestStop.toFixed(1)} km from nearest stop</span>
         </div>
-      </li>`;
-    })
+      </li>`
+    )
     .join("");
   if (window.lucide) lucide.createIcons();
 
   nearbyMarkerLayer.clearLayers();
-  places.forEach((p) => {
+  sortedPlaces.forEach((p) => {
     L.circleMarker([p.lat, p.lon], { radius: 6, color: "#a8512f", fillColor: "#a8512f", fillOpacity: 0.85, weight: 1 })
-      .bindPopup(`<strong>${escapeHtml(p.name)}</strong>`)
+      .bindPopup(`<strong>${escapeHtml(p.name)}</strong><br>${p.nearestStop.toFixed(1)} km away`)
       .addTo(nearbyMarkerLayer);
   });
 }
@@ -189,17 +317,21 @@ function renderCommentForm(tripId) {
   document.getElementById("comment-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const input = document.getElementById("comment-input");
+    const submitBtn = e.currentTarget.querySelector('button[type="submit"]');
+    submitBtn.disabled = true;
     try {
       await Api.addComment(tripId, { content: input.value.trim() });
       input.value = "";
       renderComments(tripId);
     } catch (err) {
       alert(err.message);
+    } finally {
+      submitBtn.disabled = false;
     }
   });
 }
 
-function renderRatingWidget(tripId, currentAverage) {
+function renderRatingWidget(tripId) {
   const wrap = document.getElementById("rating-widget-wrap");
   if (!isLoggedIn()) {
     wrap.innerHTML = `<p><a href="login.html">Log in</a> to rate this trip.</p>`;
@@ -232,8 +364,8 @@ function renderRatingWidget(tripId, currentAverage) {
 
 async function loadTrip() {
   const id = getTripIdFromUrl();
-  if (!id) {
-    document.getElementById("loading").innerHTML = `<div class="empty-state">No trip specified.</div>`;
+  if (!id || !/^\d+$/.test(id)) {
+    document.getElementById("loading").innerHTML = `<div class="empty-state">Invalid or missing trip ID. <a href="index.html">Back to Browse</a></div>`;
     return;
   }
 
@@ -245,6 +377,9 @@ async function loadTrip() {
     document.getElementById("trip-owner").textContent = "Planned by " + trip.ownerName;
     document.getElementById("trip-route").textContent =
       `${trip.startLocation ?? "?"} → ${trip.endLocation ?? "?"}`;
+    document.getElementById("trip-tags").innerHTML = (trip.tags || [])
+      .map((t) => `<span class="tag-pill">${escapeHtml(t)}</span>`)
+      .join("");
     document.getElementById("trip-description").textContent = trip.description || "No description provided.";
     document.getElementById("stat-duration").textContent = trip.durationDays ?? "—";
     document.getElementById("stat-distance").textContent = trip.totalDistanceKm ?? "—";
@@ -273,10 +408,11 @@ async function loadTrip() {
     document.getElementById("trip-content").style.display = "block";
 
     await renderMap(trip.stops);
+    setupLiveTrackingButton();
     renderStops(trip.stops);
     renderCommentForm(trip.id);
     renderComments(trip.id);
-    renderRatingWidget(trip.id, trip.averageRating);
+    renderRatingWidget(trip.id);
     if (trip.stops.length) renderNearbyCategoryBar();
     else document.querySelector(".nearby-panel").style.display = "none";
 

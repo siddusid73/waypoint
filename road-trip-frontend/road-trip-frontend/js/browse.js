@@ -1,6 +1,7 @@
 /* Browse / home page: world map, search, tag filters, trip grid. */
 
 let heroMap;
+let heroMarkerLayer;
 let activeTag = null;
 
 const OSM_TILE_URL = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
@@ -8,12 +9,16 @@ const OSM_TILE_URL = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
 function initHeroMap() {
   heroMap = L.map("hero-map", { scrollWheelZoom: false, attributionControl: false, minZoom: 2, maxBounds: [[-85, -180], [85, 180]], maxBoundsViscosity: 1.0 }).setView([20, 10], 2);
   L.tileLayer(OSM_TILE_URL, { attribution: "&copy; OpenStreetMap contributors", maxZoom: 18 }).addTo(heroMap);
+  heroMarkerLayer = L.layerGroup().addTo(heroMap);
 }
 
 /** Pulls each trip's first stop (if any) so we can drop a pin for it on the world map. */
 async function plotTripsOnMap(trips) {
+  if (!heroMarkerLayer) return;
+  heroMarkerLayer.clearLayers();
+
   const withDetail = await Promise.allSettled(
-    trips.slice(0, 12).map((t) => Api.getTrip(t.id))
+    trips.map((t) => Api.getTrip(t.id))
   );
 
   const markers = [];
@@ -23,7 +28,7 @@ async function plotTripsOnMap(trips) {
     const firstStop = trip.stops && trip.stops[0];
     if (!firstStop) return;
 
-    const marker = L.marker([firstStop.latitude, firstStop.longitude]).addTo(heroMap);
+    const marker = L.marker([firstStop.latitude, firstStop.longitude]).addTo(heroMarkerLayer);
     marker.bindPopup(
       `<strong>${escapeHtml(trip.title)}</strong><br>${escapeHtml(trip.startLocation ?? "")} → ${escapeHtml(trip.endLocation ?? "")}<br><a href="trip-detail.html?id=${trip.id}">View trip →</a>`
     );
@@ -32,7 +37,7 @@ async function plotTripsOnMap(trips) {
 
   if (markers.length) {
     const group = L.featureGroup(markers);
-    heroMap.fitBounds(group.getBounds().pad(0.3));
+    heroMap.fitBounds(group.getBounds().pad(0.3), { maxZoom: 10 });
   }
 }
 
@@ -55,7 +60,7 @@ function tripCardHtml(trip) {
 async function loadTrips(keyword = "", tag = null) {
   const grid = document.getElementById("trip-grid");
   grid.classList.remove("in");
-  grid.innerHTML = `<div class="loading-state"><span class="spinner"></span>Loading trips…</div>`;
+  grid.innerHTML = `<div class="loading-state"><span class="spinner"></span>Loading trips… <span class="field-hint" style="margin:0;">(first load may take ~1 min if server is waking up)</span></div>`;
 
   try {
     const page = await Api.browseTrips({ keyword, tag, page: 0, size: 24 });
@@ -65,6 +70,7 @@ async function loadTrips(keyword = "", tag = null) {
       keyword || tag ? `${trips.length} trip${trips.length === 1 ? "" : "s"} found` : "All trips";
 
     if (!trips.length) {
+      if (heroMarkerLayer) heroMarkerLayer.clearLayers();
       grid.innerHTML = `<div class="empty-state">No trips match yet. Be the first to <a href="create-trip.html">create one</a>.</div>`;
       return;
     }

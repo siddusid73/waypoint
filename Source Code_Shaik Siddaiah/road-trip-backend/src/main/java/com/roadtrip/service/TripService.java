@@ -11,6 +11,7 @@ import com.roadtrip.model.Stop;
 import com.roadtrip.model.Tag;
 import com.roadtrip.model.Trip;
 import com.roadtrip.model.User;
+import com.roadtrip.model.Visibility;
 import com.roadtrip.repository.RatingRepository;
 import com.roadtrip.repository.TripRepository;
 import lombok.RequiredArgsConstructor;
@@ -45,8 +46,14 @@ public class TripService {
 
     // ------------------------------------------------------------------ GET
     @Transactional(readOnly = true)
-    public TripResponse getTripById(Long tripId) {
+    public TripResponse getTripById(Long tripId, String viewerEmail) {
         Trip trip = findTripOrThrow(tripId);
+        if (trip.getVisibility() == Visibility.PRIVATE) {
+            boolean isOwner = viewerEmail != null && trip.getOwner().getEmail().equalsIgnoreCase(viewerEmail);
+            if (!isOwner) {
+                throw new UnauthorizedActionException("This trip is private");
+            }
+        }
         return toTripResponse(trip);
     }
 

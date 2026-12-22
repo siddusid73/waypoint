@@ -10,13 +10,16 @@ const API_BASE = "https://waypoint-backend-kihr.onrender.com/api";
  *  - parses JSON responses
  *  - throws a readable Error on failure, with the backend's message if present
  */
-async function apiFetch(path, { method = "GET", body, auth = false } = {}) {
+async function apiFetch(path, { method = "GET", body, auth = false, optionalAuth = false } = {}) {
   const headers = { "Content-Type": "application/json" };
 
   if (auth) {
     const token = getToken();
     if (!token) throw new Error("You need to be logged in to do that.");
     headers["Authorization"] = "Bearer " + token;
+  } else if (optionalAuth) {
+    const token = getToken();
+    if (token) headers["Authorization"] = "Bearer " + token;
   }
 
   let response;
@@ -51,9 +54,15 @@ async function apiFetch(path, { method = "GET", body, auth = false } = {}) {
       if (typeof renderNavAuth === "function") renderNavAuth();
       throw new Error("Your login session has expired (sessions last 24 hours). Please log in again, then retry.");
     }
-    const message =
+    let message =
       (data && (data.message || data.error)) ||
       `Request failed with status ${response.status}`;
+    if (data && data.fieldErrors && typeof data.fieldErrors === "object") {
+      const details = Object.entries(data.fieldErrors)
+        .map(([field, msg]) => `${field}: ${msg}`)
+        .join(" · ");
+      if (details) message = details;
+    }
     throw new Error(message);
   }
 
@@ -75,13 +84,14 @@ const Api = {
     return apiFetch("/trips?" + q.toString());
   },
   myTrips: () => apiFetch("/trips/my", { auth: true }),
-  getTrip: (id) => apiFetch(`/trips/${id}`),
+  getTrip: (id) => apiFetch(`/trips/${id}`, { optionalAuth: true }),
   createTrip: (payload) => apiFetch("/trips", { method: "POST", body: payload, auth: true }),
   updateTrip: (id, payload) => apiFetch(`/trips/${id}`, { method: "PUT", body: payload, auth: true }),
   deleteTrip: (id) => apiFetch(`/trips/${id}`, { method: "DELETE", auth: true }),
 
   // ---- Stops ----
   addStop: (tripId, payload) => apiFetch(`/trips/${tripId}/stops`, { method: "POST", body: payload, auth: true }),
+  deleteStop: (tripId, stopId) => apiFetch(`/trips/${tripId}/stops/${stopId}`, { method: "DELETE", auth: true }),
 
   // ---- Comments ----
   listComments: (tripId) => apiFetch(`/trips/${tripId}/comments`),
@@ -98,7 +108,13 @@ const Api = {
 function getToken() { return localStorage.getItem("waypoint_token"); }
 function getUser() {
   const raw = localStorage.getItem("waypoint_user");
-  return raw ? JSON.parse(raw) : null;
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    localStorage.removeItem("waypoint_user");
+    return null;
+  }
 }
 function setSession(token, user) {
   localStorage.setItem("waypoint_token", token);
