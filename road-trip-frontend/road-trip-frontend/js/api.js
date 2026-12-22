@@ -11,7 +11,10 @@ const API_BASE = "https://waypoint-backend-kihr.onrender.com/api";
  *  - throws a readable Error on failure, with the backend's message if present
  */
 async function apiFetch(path, { method = "GET", body, auth = false, optionalAuth = false } = {}) {
-  const headers = { "Content-Type": "application/json" };
+  const headers = {};
+  if (body !== undefined) {
+    headers["Content-Type"] = "application/json";
+  }
 
   if (auth) {
     const token = getToken();
