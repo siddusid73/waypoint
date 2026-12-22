@@ -2,6 +2,8 @@
 
 let heroMap;
 let heroMarkerLayer;
+let heroUserMarker = null;
+let heroCenteredOnUser = false;
 let activeTag = null;
 
 const OSM_TILE_URL = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
@@ -10,6 +12,42 @@ function initHeroMap() {
   heroMap = L.map("hero-map", { scrollWheelZoom: false, attributionControl: false, minZoom: 2, maxBounds: [[-85, -180], [85, 180]], maxBoundsViscosity: 1.0 }).setView([20, 10], 2);
   L.tileLayer(OSM_TILE_URL, { attribution: "&copy; OpenStreetMap contributors", maxZoom: 18 }).addTo(heroMap);
   heroMarkerLayer = L.layerGroup().addTo(heroMap);
+  locateUserOnHeroMap(true, false); // show blue dot & center on load if permitted
+}
+
+/** Shows the pulsing blue dot on the home map and optionally flies to it. */
+function locateUserOnHeroMap(centerMap = true, showAlertOnError = true) {
+  if (!navigator.geolocation) {
+    if (showAlertOnError) alert("Your browser does not support location access.");
+    return;
+  }
+  const btn = document.getElementById("hero-locate-btn");
+  if (btn && showAlertOnError) btn.disabled = true;
+
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      if (btn) btn.disabled = false;
+      const here = L.latLng(pos.coords.latitude, pos.coords.longitude);
+      const icon = L.divIcon({ className: "user-dot", iconSize: [16, 16], iconAnchor: [8, 8] });
+      if (heroUserMarker) heroUserMarker.setLatLng(here);
+      else heroUserMarker = L.marker(here, { icon, interactive: false }).addTo(heroMap);
+
+      if (centerMap) {
+        if (showAlertOnError) heroMap.flyTo(here, 14, { duration: 0.7 });
+        else {
+          heroMap.setView(here, 12);
+          heroCenteredOnUser = true;
+        }
+      }
+    },
+    (err) => {
+      if (btn) btn.disabled = false;
+      if (showAlertOnError) {
+        alert(err.code === 1 ? "Please allow location permission in your browser." : "Could not get your current location.");
+      }
+    },
+    { enableHighAccuracy: true, timeout: 10000 }
+  );
 }
 
 /** Pulls each trip's first stop (if any) so we can drop a pin for it on the world map. */
@@ -35,7 +73,10 @@ async function plotTripsOnMap(trips) {
     markers.push(marker);
   });
 
-  if (markers.length) {
+  // On initial default load, keep the map centered on the user if GPS succeeded.
+  // When searching or filtering by tag, zoom to the matching trips instead.
+  const isFiltered = Boolean(activeTag || document.getElementById("keyword-input").value.trim());
+  if (markers.length && (isFiltered || !heroCenteredOnUser)) {
     const group = L.featureGroup(markers);
     heroMap.fitBounds(group.getBounds().pad(0.3), { maxZoom: 10 });
   }
@@ -115,4 +156,9 @@ document.addEventListener("DOMContentLoaded", () => {
     e.preventDefault();
     loadTrips(document.getElementById("keyword-input").value.trim(), activeTag);
   });
+
+  const heroLocateBtn = document.getElementById("hero-locate-btn");
+  if (heroLocateBtn) {
+    heroLocateBtn.addEventListener("click", () => locateUserOnHeroMap(true, true));
+  }
 });
