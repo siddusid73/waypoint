@@ -73,22 +73,17 @@
             <strong id="nav-hud-instruction">Starting navigation…</strong>
             <span id="nav-hud-meta">Waiting for GPS…</span>
           </div>
+          <button type="button" class="nav-hud-voice" id="voice-toggle-btn" title="Toggle voice guidance" aria-label="Toggle voice guidance">
+            <svg data-lucide="volume-x"></svg>
+          </button>
         </div>
         <div class="detail-map-wrap">
-          <div id="detail-map" class="detail-map"></div>
+          <div class="detail-map-viewport">
+            <div id="detail-map" class="detail-map"></div>
+          </div>
           <button type="button" class="locate-btn" id="detail-locate-btn" title="Go to my current location" aria-label="Go to my current location">
             <svg data-lucide="locate-fixed"></svg>
           </button>
-        </div>
-
-        <div class="turns-panel" id="turns-panel" style="display:none;">
-          <div class="turns-header">
-            <h2 style="margin:0;"><svg data-lucide="corner-up-right" style="width:20px;height:20px;vertical-align:-3px;margin-right:6px;"></svg>Turn-by-turn directions</h2>
-            <button type="button" class="btn btn-secondary btn-sm" id="voice-toggle-btn">
-              <svg data-lucide="volume-2"></svg><span>Voice: Off</span>
-            </button>
-          </div>
-          <ol class="turn-list" id="turn-list"></ol>
         </div>
 
         <div class="nearby-panel">

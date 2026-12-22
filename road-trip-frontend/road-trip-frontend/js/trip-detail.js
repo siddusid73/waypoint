@@ -14,6 +14,8 @@ let lastSpokenStepIdx = -1;
 let isNavigating = false;
 let autoFollowUser = true;
 let fullRouteBounds = null;
+let routeCoords = [];
+let currentHeading = 0;
 
 function getTripIdFromUrl() {
   return new URLSearchParams(window.location.search).get("id");
@@ -56,7 +58,7 @@ async function renderMap(stops) {
           <span class="seg"><svg data-lucide="clock"></svg>~<strong>${formatDuration(route.durationMin)}</strong> driving</span>
         </div>`;
       routeSteps = route.steps || [];
-      renderTurnDirections(routeSteps);
+      routeCoords = route.coordinates || [];
       if (window.lucide) lucide.createIcons();
       return;
     }
@@ -83,52 +85,65 @@ function speakText(text) {
   window.speechSynthesis.speak(utter);
 }
 
-function renderTurnDirections(steps) {
-  const panel = document.getElementById("turns-panel");
-  const list = document.getElementById("turn-list");
-  if (!panel || !list || !steps.length) return;
+function computeBearing(lat1, lng1, lat2, lng2) {
+  const toRad = Math.PI / 180;
+  const dLng = (lng2 - lng1) * toRad;
+  const y = Math.sin(dLng) * Math.cos(lat2 * toRad);
+  const x =
+    Math.cos(lat1 * toRad) * Math.sin(lat2 * toRad) -
+    Math.sin(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.cos(dLng);
+  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+}
 
-  panel.style.display = "block";
-  list.innerHTML = steps
-    .map(
-      (s, i) => `
-      <li class="turn-item" data-idx="${i}">
-        <span class="turn-idx">${i + 1}</span>
-        <div class="turn-body">
-          <strong>${escapeHtml(s.instruction)}</strong>
-          <span>${formatStepDistance(s.distanceM)}${s.durationMin ? " · ~" + s.durationMin + " min" : ""}</span>
-        </div>
-      </li>`
-    )
-    .join("");
-
-  list.querySelectorAll(".turn-item").forEach((item) => {
-    item.addEventListener("click", () => {
-      const step = steps[Number(item.dataset.idx)];
-      list.querySelectorAll(".turn-item").forEach((el) => el.classList.remove("active"));
-      item.classList.add("active");
-      if (step.lat != null && step.lng != null && detailMap) {
-        detailMap.flyTo([step.lat, step.lng], 15, { duration: 0.6 });
-      }
-      if (voiceEnabled) {
-        speakText(`${step.instruction}. Continue for ${formatStepDistance(step.distanceM)}.`);
-      }
-    });
-  });
-
-  const voiceBtn = document.getElementById("voice-toggle-btn");
-  if (voiceBtn) {
-    voiceBtn.onclick = () => {
-      voiceEnabled = !voiceEnabled;
-      voiceBtn.classList.toggle("active", voiceEnabled);
-      voiceBtn.querySelector("span").textContent = voiceEnabled ? "Voice: On" : "Voice: Off";
-      if (voiceEnabled && steps[0]) {
-        speakText(`Voice guidance enabled. ${steps[0].instruction}.`);
-      } else if ("speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
-    };
+/** Smoothly rotates the map in the direction of travel ("heading-up", like Google Maps). */
+function applyMapRotation(headingDeg, active) {
+  const mapEl = document.getElementById("detail-map");
+  if (!mapEl) return;
+  if (active && headingDeg != null && !Number.isNaN(headingDeg)) {
+    currentHeading = headingDeg;
+    mapEl.classList.add("nav-rotating");
+    mapEl.style.transform = `scale(1.42) rotate(${-headingDeg}deg)`;
+  } else {
+    currentHeading = 0;
+    mapEl.classList.remove("nav-rotating");
+    mapEl.style.transform = "";
   }
+}
+
+function makeNavArrowIcon(angleDeg = 0) {
+  // Always rotate the arrow by the true compass heading:
+  // - In heading-up mode, map rotates -headingDeg, so (-headingDeg + headingDeg = 0deg = straight UP!)
+  // - In north-up mode (when panning manually), map is 0deg, so arrow points in the true travel direction!
+  return L.divIcon({
+    className: "",
+    html: `<div class="nav-arrow" style="transform:rotate(${angleDeg}deg);"></div>`,
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
+  });
+}
+
+function renderVoiceButtonState() {
+  const voiceBtn = document.getElementById("voice-toggle-btn");
+  if (!voiceBtn) return;
+  voiceBtn.classList.toggle("active", voiceEnabled);
+  voiceBtn.innerHTML = `<svg data-lucide="${voiceEnabled ? "volume-2" : "volume-x"}"></svg>`;
+  if (window.lucide) lucide.createIcons();
+}
+
+function getInitialRouteHeading(here) {
+  if (routeCoords.length >= 2) {
+    // Find the first route point slightly ahead of the user
+    const target = routeCoords[Math.min(3, routeCoords.length - 1)];
+    return computeBearing(here.lat, here.lng, target[0], target[1]);
+  }
+  if (routeSteps.length && routeSteps[0].lat != null) {
+    return computeBearing(here.lat, here.lng, routeSteps[0].lat, routeSteps[0].lng);
+  }
+  return 0;
+}
+
+function renderTurnDirections(_steps) {
+  // Full scrollable list removed per user request — next turn shows live inside the top HUD banner!
 }
 
 function updateNavHud(instruction, meta) {
@@ -177,8 +192,8 @@ async function restartRouteFromCurrentPosition() {
   routeLineLayer.clearLayers();
   L.polyline(route.coordinates, { color: "#2563eb", weight: 5, opacity: 0.9 }).addTo(routeLineLayer);
   routeSteps = route.steps || [];
+  routeCoords = route.coordinates || [];
   lastSpokenStepIdx = -1;
-  renderTurnDirections(routeSteps);
 
   const firstStep = routeSteps[0];
   updateNavHud(
@@ -187,7 +202,10 @@ async function restartRouteFromCurrentPosition() {
   );
   if (voiceEnabled && firstStep) speakText(`Route restarted. ${firstStep.instruction}.`);
   autoFollowUser = true;
+  const heading = getInitialRouteHeading(lastUserLatLng);
   detailMap.flyTo(lastUserLatLng, 16, { duration: 0.6 });
+  applyMapRotation(heading, true);
+  if (liveUserMarker) liveUserMarker.setIcon(makeNavArrowIcon(heading));
   updateNavButtonsUi();
 }
 
@@ -200,6 +218,11 @@ function stopNavigation() {
     liveWatchId = null;
   }
   if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  applyMapRotation(0, false);
+  if (liveUserMarker && lastUserLatLng) {
+    const dotIcon = L.divIcon({ className: "user-dot", iconSize: [16, 16], iconAnchor: [8, 8] });
+    liveUserMarker.setIcon(dotIcon);
+  }
   if (fullRouteBounds && detailMap) detailMap.fitBounds(fullRouteBounds);
   updateNavButtonsUi();
 }
@@ -214,19 +237,38 @@ function startNavigation() {
   lastSpokenStepIdx = -1;
   updateNavHud(
     routeSteps[0] ? routeSteps[0].instruction : "Finding your position…",
-    "Live GPS tracking active"
+    "Live GPS tracking active · rotating to your direction"
   );
   updateNavButtonsUi();
 
   if (liveWatchId !== null) navigator.geolocation.clearWatch(liveWatchId);
   let firstFix = true;
+  let prevLatLng = lastUserLatLng;
   liveWatchId = navigator.geolocation.watchPosition(
     (pos) => {
       const here = L.latLng(pos.coords.latitude, pos.coords.longitude);
+
+      // Use GPS heading when available; otherwise compute bearing from movement or route start
+      let heading = pos.coords.heading;
+      if (heading == null || Number.isNaN(heading)) {
+        if (prevLatLng && haversineKm(prevLatLng.lat, prevLatLng.lng, here.lat, here.lng) > 0.004) {
+          heading = computeBearing(prevLatLng.lat, prevLatLng.lng, here.lat, here.lng);
+        } else if (firstFix) {
+          heading = getInitialRouteHeading(here);
+        } else {
+          heading = currentHeading;
+        }
+      }
+      prevLatLng = here;
       lastUserLatLng = here;
-      const icon = L.divIcon({ className: "user-dot", iconSize: [16, 16], iconAnchor: [8, 8] });
-      if (liveUserMarker) liveUserMarker.setLatLng(here);
-      else liveUserMarker = L.marker(here, { icon, interactive: false }).addTo(detailMap);
+
+      const arrowIcon = makeNavArrowIcon(heading);
+      if (liveUserMarker) {
+        liveUserMarker.setLatLng(here);
+        liveUserMarker.setIcon(arrowIcon);
+      } else {
+        liveUserMarker = L.marker(here, { icon: arrowIcon, interactive: false }).addTo(detailMap);
+      }
 
       if (firstFix) {
         detailMap.flyTo(here, 16, { duration: 0.7 });
@@ -235,7 +277,11 @@ function startNavigation() {
         detailMap.panTo(here, { animate: true, duration: 0.4 });
       }
 
-      // Highlight & speak the upcoming turn when close to a maneuver
+      if (autoFollowUser) {
+        applyMapRotation(heading, true);
+      }
+
+      // Update HUD & speak the upcoming turn when close to a maneuver
       if (routeSteps.length) {
         for (let i = lastSpokenStepIdx + 1; i < routeSteps.length; i++) {
           const s = routeSteps[i];
@@ -254,27 +300,42 @@ function startNavigation() {
       alert("Could not track your location. Please allow location permission.");
       stopNavigation();
     },
-    { enableHighAccuracy: true, maximumAge: 3000 }
+    { enableHighAccuracy: true, maximumAge: 2000 }
   );
 }
 
-/** Wires Start / Re-center / Restart / Exit and floating GPS button inside Waypoint. */
+/** Wires Start / Re-center / Restart / Exit, voice toggle, and floating GPS button. */
 function setupLiveTrackingButton() {
   const controls = document.getElementById("nav-controls");
   const startBtn = document.getElementById("nav-start-btn");
   const recenterBtn = document.getElementById("nav-recenter-btn");
   const restartBtn = document.getElementById("nav-restart-btn");
   const exitBtn = document.getElementById("nav-exit-btn");
+  const voiceBtn = document.getElementById("voice-toggle-btn");
   const locateBtn = document.getElementById("detail-locate-btn");
   if (!detailMap || !controls) return;
 
   controls.style.display = "flex";
-  if (window.lucide) lucide.createIcons();
+  renderVoiceButtonState();
 
-  // If the user drags the map manually during navigation, pause auto-follow and show Re-center!
+  if (voiceBtn) {
+    voiceBtn.addEventListener("click", () => {
+      voiceEnabled = !voiceEnabled;
+      renderVoiceButtonState();
+      if (voiceEnabled && routeSteps[0]) {
+        speakText(`Voice guidance on. ${routeSteps[0].instruction}.`);
+      } else if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    });
+  }
+
+  // If the user drags the map manually during navigation, pause follow, un-rotate to north-up, and show Re-center!
   detailMap.on("dragstart", () => {
     if (isNavigating) {
       autoFollowUser = false;
+      applyMapRotation(0, false);
+      if (liveUserMarker) liveUserMarker.setIcon(makeNavArrowIcon(currentHeading));
       updateNavButtonsUi();
     }
   });
@@ -283,7 +344,12 @@ function setupLiveTrackingButton() {
 
   recenterBtn.addEventListener("click", () => {
     autoFollowUser = true;
-    if (lastUserLatLng) detailMap.flyTo(lastUserLatLng, 16, { duration: 0.5 });
+    if (lastUserLatLng) {
+      detailMap.flyTo(lastUserLatLng, 16, { duration: 0.5 });
+      const heading = currentHeading || getInitialRouteHeading(lastUserLatLng);
+      applyMapRotation(heading, true);
+      if (liveUserMarker) liveUserMarker.setIcon(makeNavArrowIcon(heading));
+    }
     updateNavButtonsUi();
   });
 
@@ -293,7 +359,11 @@ function setupLiveTrackingButton() {
   locateBtn.addEventListener("click", () => {
     if (isNavigating) {
       autoFollowUser = true;
-      if (lastUserLatLng) detailMap.flyTo(lastUserLatLng, 16, { duration: 0.5 });
+      if (lastUserLatLng) {
+        detailMap.flyTo(lastUserLatLng, 16, { duration: 0.5 });
+        applyMapRotation(currentHeading || getInitialRouteHeading(lastUserLatLng), true);
+        if (liveUserMarker) liveUserMarker.setIcon(makeNavArrowIcon(currentHeading));
+      }
       updateNavButtonsUi();
       return;
     }

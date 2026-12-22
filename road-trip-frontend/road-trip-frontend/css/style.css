@@ -651,12 +651,63 @@ html[data-theme="midnight"] .alert-success { background: #1e3128; border-color: 
 .locate-btn.tracking { background: #2563eb; }
 .locate-btn svg { width: 20px; height: 20px; }
 
-/* Non-sticky wrapper so the trip-detail map never overlaps the turn-by-turn list */
+/* Non-sticky wrapper + clipped viewport so heading-up rotation never spills or overlaps */
 .detail-map-wrap {
   position: relative;
 }
+.detail-map-viewport {
+  position: relative;
+  height: 420px;
+  overflow: hidden;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+}
 .detail-map-wrap .detail-map {
   position: static;
+  height: 100%;
+  width: 100%;
+  border: none;
+  border-radius: 0;
+  transition: transform 0.5s ease;
+  transform-origin: center center;
+}
+.detail-map.nav-rotating .leaflet-control-container {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Google-Maps-style navigation arrow during active navigation */
+.nav-arrow {
+  width: 28px;
+  height: 28px;
+  background: #2563eb;
+  border: 3px solid #fff;
+  box-shadow: 0 2px 10px rgba(37, 99, 235, 0.55);
+  clip-path: polygon(50% 0%, 100% 100%, 50% 78%, 0% 100%);
+  transition: transform 0.35s ease;
+}
+
+.nav-hud-voice {
+  margin-left: auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.nav-hud-voice.active {
+  background: #fff;
+  color: var(--pine);
+}
+.nav-hud-voice svg { width: 18px; height: 18px; }
+@media (max-width: 860px) {
+  .detail-map-viewport { height: 320px; }
 }
 
 /* Route header + Start / Re-center / Restart / Exit navigation controls */
