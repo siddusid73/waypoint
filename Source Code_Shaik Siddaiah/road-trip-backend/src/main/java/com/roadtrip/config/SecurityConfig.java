@@ -29,8 +29,11 @@ public class SecurityConfig {
     private final JwtAuthFilter jwtAuthFilter;
     private final UserDetailsService userDetailsService;
 
-    /** BCrypt turns "password123" into something like "$2a$10$N9qo8uLOickgx2ZMRZoMy..."
-     *  - one-way, so even we can never see a user's real password again. */
+    /**
+     * BCrypt turns "password123" into something like
+     * "$2a$10$N9qo8uLOickgx2ZMRZoMy..."
+     * - one-way, so even we can never see a user's real password again.
+     */
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
@@ -50,39 +53,45 @@ public class SecurityConfig {
     }
 
     /**
-     * The actual rulebook: which URLs need a valid JWT, and which are open to everyone.
+     * The actual rulebook: which URLs need a valid JWT, and which are open to
+     * everyone.
      * Read it top-to-bottom - the first matching rule wins.
      */
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-            .csrf(AbstractHttpConfigurer::disable) // not needed for a stateless JSON API
-            .cors(cors -> cors.configurationSource(corsConfigurationSource()))
-            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .authorizeHttpRequests(auth -> auth
-                // --- Public endpoints: no login required ---
-                .requestMatchers("/api/auth/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/trips/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/tags/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/stops/*/photos").permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/users/**").permitAll()
-                // --- Everything else requires a valid JWT in the Authorization header ---
-                .anyRequest().authenticated()
-            )
-            .authenticationProvider(authenticationProvider())
-            .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+                .csrf(AbstractHttpConfigurer::disable) // not needed for a stateless JSON API
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth
+                        // --- Public endpoints: no login required ---
+                        .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/trips/my").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/tags/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/stops/*/photos").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/users/**").permitAll()
+                        // --- Everything else requires a valid JWT in the Authorization header ---
+                        .anyRequest().authenticated())
+                .authenticationProvider(authenticationProvider())
+                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
 
-    /** Allows the React/JS frontend (running on a different port/domain) to call this API. */
+    /**
+     * Allows the React/JS frontend (running on a different port/domain) to call
+     * this API.
+     */
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOriginPatterns(List.of("*"));
+        configuration.setAllowedOrigins(List.of(
+                "https://siddusid73-waypoint.vercel.app",
+                "http://127.0.0.1:5500",
+                "http://localhost:5500"));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
-        configuration.setAllowCredentials(true);
+        configuration.setAllowCredentials(false);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
