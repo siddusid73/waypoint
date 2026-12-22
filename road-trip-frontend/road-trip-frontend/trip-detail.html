@@ -58,10 +58,25 @@
   <div class="container">
     <div class="detail-grid">
       <div>
-        <h2><svg data-lucide="map" style="width:20px;height:20px;vertical-align:-3px;margin-right:6px;"></svg>Route</h2>
+        <div class="route-header-bar">
+          <h2 style="margin:0;"><svg data-lucide="map" style="width:20px;height:20px;vertical-align:-3px;margin-right:6px;"></svg>Route</h2>
+          <div class="nav-controls" id="nav-controls" style="display:none;">
+            <button type="button" class="btn btn-primary btn-sm" id="nav-start-btn"><svg data-lucide="navigation"></svg>Start</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="nav-recenter-btn" style="display:none;"><svg data-lucide="crosshair"></svg>Re-center</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="nav-restart-btn" style="display:none;"><svg data-lucide="rotate-ccw"></svg>Restart</button>
+            <button type="button" class="btn btn-danger btn-sm" id="nav-exit-btn" style="display:none;"><svg data-lucide="x"></svg>Exit</button>
+          </div>
+        </div>
+        <div class="nav-hud" id="nav-hud" style="display:none;">
+          <div class="nav-hud-icon"><svg data-lucide="corner-up-right"></svg></div>
+          <div class="nav-hud-text">
+            <strong id="nav-hud-instruction">Starting navigation…</strong>
+            <span id="nav-hud-meta">Waiting for GPS…</span>
+          </div>
+        </div>
         <div class="detail-map-wrap">
           <div id="detail-map" class="detail-map"></div>
-          <button type="button" class="locate-btn" id="detail-locate-btn" title="Start / stop live location tracking" aria-label="Toggle live location tracking">
+          <button type="button" class="locate-btn" id="detail-locate-btn" title="Go to my current location" aria-label="Go to my current location">
             <svg data-lucide="locate-fixed"></svg>
           </button>
         </div>

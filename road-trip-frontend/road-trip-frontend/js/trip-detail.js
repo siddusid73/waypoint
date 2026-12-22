@@ -1,14 +1,19 @@
 /* Trip detail page: route map, stops, comments, ratings, owner actions, nearby places. */
 
 let detailMap = null;
+let routeLineLayer = null;
 let nearbyMarkerLayer = null;
 let currentTrip = null;
 let activeNearbyCategory = null;
 let liveWatchId = null;
 let liveUserMarker = null;
+let lastUserLatLng = null;
 let routeSteps = [];
 let voiceEnabled = false;
 let lastSpokenStepIdx = -1;
+let isNavigating = false;
+let autoFollowUser = true;
+let fullRouteBounds = null;
 
 function getTripIdFromUrl() {
   return new URLSearchParams(window.location.search).get("id");
@@ -24,6 +29,7 @@ const OSM_TILE_URL = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
 async function renderMap(stops) {
   detailMap = L.map("detail-map", { attributionControl: false, minZoom: 2, maxBounds: [[-85, -180], [85, 180]], maxBoundsViscosity: 1.0 }).setView([20, 10], 2);
   L.tileLayer(OSM_TILE_URL, { attribution: "&copy; OpenStreetMap contributors" }).addTo(detailMap);
+  routeLineLayer = L.layerGroup().addTo(detailMap);
   nearbyMarkerLayer = L.layerGroup().addTo(detailMap);
 
   if (!stops.length) return;
@@ -40,8 +46,10 @@ async function renderMap(stops) {
   if (stops.length >= 2) {
     const route = await calculateDrivingRoute(stops);
     if (route) {
-      L.polyline(route.coordinates, { color: "#a8512f", weight: 4, opacity: 0.85 }).addTo(detailMap);
-      detailMap.fitBounds(L.latLngBounds(route.coordinates).pad(0.2));
+      routeLineLayer.clearLayers();
+      L.polyline(route.coordinates, { color: "#a8512f", weight: 4, opacity: 0.85 }).addTo(routeLineLayer);
+      fullRouteBounds = L.latLngBounds(route.coordinates).pad(0.2);
+      detailMap.fitBounds(fullRouteBounds);
       routeInfoEl.innerHTML = `
         <div class="route-info-badge">
           <span class="seg"><svg data-lucide="route"></svg>Real driving route: <strong>${route.distanceKm} km</strong></span>
@@ -55,8 +63,10 @@ async function renderMap(stops) {
   }
 
   // Fallback: no route service response - draw a straight dashed line instead.
-  L.polyline(straightLatLngs, { color: "#a8512f", weight: 3, dashArray: "6 6" }).addTo(detailMap);
-  detailMap.fitBounds(L.latLngBounds(straightLatLngs).pad(0.25));
+  routeLineLayer.clearLayers();
+  L.polyline(straightLatLngs, { color: "#a8512f", weight: 3, dashArray: "6 6" }).addTo(routeLineLayer);
+  fullRouteBounds = L.latLngBounds(straightLatLngs).pad(0.25);
+  detailMap.fitBounds(fullRouteBounds);
   if (stops.length >= 2) {
     routeInfoEl.innerHTML = `<p class="field-hint">Couldn't reach the live routing service — showing a straight-line preview instead.</p>`;
   }
@@ -121,58 +131,192 @@ function renderTurnDirections(steps) {
   }
 }
 
-/** Toggles live GPS tracking ("blue dot") on the trip route map inside Waypoint. */
+function updateNavHud(instruction, meta) {
+  const insEl = document.getElementById("nav-hud-instruction");
+  const metaEl = document.getElementById("nav-hud-meta");
+  if (insEl) insEl.textContent = instruction;
+  if (metaEl) metaEl.textContent = meta;
+}
+
+function updateNavButtonsUi() {
+  const startBtn = document.getElementById("nav-start-btn");
+  const recenterBtn = document.getElementById("nav-recenter-btn");
+  const restartBtn = document.getElementById("nav-restart-btn");
+  const exitBtn = document.getElementById("nav-exit-btn");
+  const hud = document.getElementById("nav-hud");
+  const locateBtn = document.getElementById("detail-locate-btn");
+
+  if (startBtn) startBtn.style.display = isNavigating ? "none" : "inline-flex";
+  if (recenterBtn) recenterBtn.style.display = isNavigating && !autoFollowUser ? "inline-flex" : "none";
+  if (restartBtn) restartBtn.style.display = isNavigating ? "inline-flex" : "none";
+  if (exitBtn) exitBtn.style.display = isNavigating ? "inline-flex" : "none";
+  if (hud) hud.style.display = isNavigating ? "flex" : "none";
+  if (locateBtn) locateBtn.classList.toggle("tracking", isNavigating);
+}
+
+/** Recalculates driving route from the user's current GPS position to the trip destination. */
+async function restartRouteFromCurrentPosition() {
+  if (!currentTrip || !currentTrip.stops.length) return;
+  if (!lastUserLatLng) {
+    updateNavHud("Waiting for GPS…", "Allow location permission to reroute from where you are.");
+    return;
+  }
+  const dest = currentTrip.stops[currentTrip.stops.length - 1];
+  updateNavHud("Recalculating route…", "Finding best road from your current location");
+
+  const route = await calculateDrivingRoute([
+    { latitude: lastUserLatLng.lat, longitude: lastUserLatLng.lng },
+    { latitude: dest.latitude, longitude: dest.longitude },
+  ]);
+
+  if (!route) {
+    updateNavHud("Could not recalculate route", "Check your connection and try Restart again.");
+    return;
+  }
+
+  routeLineLayer.clearLayers();
+  L.polyline(route.coordinates, { color: "#2563eb", weight: 5, opacity: 0.9 }).addTo(routeLineLayer);
+  routeSteps = route.steps || [];
+  lastSpokenStepIdx = -1;
+  renderTurnDirections(routeSteps);
+
+  const firstStep = routeSteps[0];
+  updateNavHud(
+    firstStep ? firstStep.instruction : "Head toward destination",
+    `${route.distanceKm} km remaining · ~${formatDuration(route.durationMin)}`
+  );
+  if (voiceEnabled && firstStep) speakText(`Route restarted. ${firstStep.instruction}.`);
+  autoFollowUser = true;
+  detailMap.flyTo(lastUserLatLng, 16, { duration: 0.6 });
+  updateNavButtonsUi();
+}
+
+function stopNavigation() {
+  isNavigating = false;
+  autoFollowUser = true;
+  lastSpokenStepIdx = -1;
+  if (liveWatchId !== null) {
+    navigator.geolocation.clearWatch(liveWatchId);
+    liveWatchId = null;
+  }
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  if (fullRouteBounds && detailMap) detailMap.fitBounds(fullRouteBounds);
+  updateNavButtonsUi();
+}
+
+function startNavigation() {
+  if (!navigator.geolocation) {
+    alert("Your browser does not support location tracking.");
+    return;
+  }
+  isNavigating = true;
+  autoFollowUser = true;
+  lastSpokenStepIdx = -1;
+  updateNavHud(
+    routeSteps[0] ? routeSteps[0].instruction : "Finding your position…",
+    "Live GPS tracking active"
+  );
+  updateNavButtonsUi();
+
+  if (liveWatchId !== null) navigator.geolocation.clearWatch(liveWatchId);
+  let firstFix = true;
+  liveWatchId = navigator.geolocation.watchPosition(
+    (pos) => {
+      const here = L.latLng(pos.coords.latitude, pos.coords.longitude);
+      lastUserLatLng = here;
+      const icon = L.divIcon({ className: "user-dot", iconSize: [16, 16], iconAnchor: [8, 8] });
+      if (liveUserMarker) liveUserMarker.setLatLng(here);
+      else liveUserMarker = L.marker(here, { icon, interactive: false }).addTo(detailMap);
+
+      if (firstFix) {
+        detailMap.flyTo(here, 16, { duration: 0.7 });
+        firstFix = false;
+      } else if (autoFollowUser) {
+        detailMap.panTo(here, { animate: true, duration: 0.4 });
+      }
+
+      // Highlight & speak the upcoming turn when close to a maneuver
+      if (routeSteps.length) {
+        for (let i = lastSpokenStepIdx + 1; i < routeSteps.length; i++) {
+          const s = routeSteps[i];
+          if (s.lat == null || s.lng == null) continue;
+          const distKm = haversineKm(here.lat, here.lng, s.lat, s.lng);
+          if (distKm <= 0.15) {
+            lastSpokenStepIdx = i;
+            updateNavHud(s.instruction, `In ${formatStepDistance(Math.round(distKm * 1000))}`);
+            if (voiceEnabled) speakText(s.instruction);
+            break;
+          }
+        }
+      }
+    },
+    () => {
+      alert("Could not track your location. Please allow location permission.");
+      stopNavigation();
+    },
+    { enableHighAccuracy: true, maximumAge: 3000 }
+  );
+}
+
+/** Wires Start / Re-center / Restart / Exit and floating GPS button inside Waypoint. */
 function setupLiveTrackingButton() {
-  const btn = document.getElementById("detail-locate-btn");
-  if (!btn || !detailMap) return;
+  const controls = document.getElementById("nav-controls");
+  const startBtn = document.getElementById("nav-start-btn");
+  const recenterBtn = document.getElementById("nav-recenter-btn");
+  const restartBtn = document.getElementById("nav-restart-btn");
+  const exitBtn = document.getElementById("nav-exit-btn");
+  const locateBtn = document.getElementById("detail-locate-btn");
+  if (!detailMap || !controls) return;
 
-  btn.addEventListener("click", () => {
+  controls.style.display = "flex";
+  if (window.lucide) lucide.createIcons();
+
+  // If the user drags the map manually during navigation, pause auto-follow and show Re-center!
+  detailMap.on("dragstart", () => {
+    if (isNavigating) {
+      autoFollowUser = false;
+      updateNavButtonsUi();
+    }
+  });
+
+  startBtn.addEventListener("click", startNavigation);
+
+  recenterBtn.addEventListener("click", () => {
+    autoFollowUser = true;
+    if (lastUserLatLng) detailMap.flyTo(lastUserLatLng, 16, { duration: 0.5 });
+    updateNavButtonsUi();
+  });
+
+  restartBtn.addEventListener("click", restartRouteFromCurrentPosition);
+  exitBtn.addEventListener("click", stopNavigation);
+
+  locateBtn.addEventListener("click", () => {
+    if (isNavigating) {
+      autoFollowUser = true;
+      if (lastUserLatLng) detailMap.flyTo(lastUserLatLng, 16, { duration: 0.5 });
+      updateNavButtonsUi();
+      return;
+    }
     if (!navigator.geolocation) {
-      alert("Your browser does not support location tracking.");
+      alert("Your browser does not support location access.");
       return;
     }
-    if (liveWatchId !== null) {
-      navigator.geolocation.clearWatch(liveWatchId);
-      liveWatchId = null;
-      btn.classList.remove("tracking");
-      return;
-    }
-
-    btn.classList.add("tracking");
-    let firstFix = true;
-    liveWatchId = navigator.geolocation.watchPosition(
+    locateBtn.disabled = true;
+    navigator.geolocation.getCurrentPosition(
       (pos) => {
+        locateBtn.disabled = false;
         const here = L.latLng(pos.coords.latitude, pos.coords.longitude);
+        lastUserLatLng = here;
         const icon = L.divIcon({ className: "user-dot", iconSize: [16, 16], iconAnchor: [8, 8] });
         if (liveUserMarker) liveUserMarker.setLatLng(here);
         else liveUserMarker = L.marker(here, { icon, interactive: false }).addTo(detailMap);
-
-        if (firstFix) {
-          detailMap.flyTo(here, 14, { duration: 0.8 });
-          firstFix = false;
-        }
-
-        // Speak the upcoming turn when the user comes within 120 meters of a maneuver
-        if (voiceEnabled && routeSteps.length) {
-          for (let i = lastSpokenStepIdx + 1; i < routeSteps.length; i++) {
-            const s = routeSteps[i];
-            if (s.lat == null || s.lng == null) continue;
-            const distKm = haversineKm(here.lat, here.lng, s.lat, s.lng);
-            if (distKm <= 0.12) {
-              lastSpokenStepIdx = i;
-              speakText(s.instruction);
-              break;
-            }
-          }
-        }
+        detailMap.flyTo(here, 15, { duration: 0.7 });
       },
       () => {
-        alert("Could not track your location. Please allow location permission.");
-        if (liveWatchId !== null) navigator.geolocation.clearWatch(liveWatchId);
-        liveWatchId = null;
-        btn.classList.remove("tracking");
+        locateBtn.disabled = false;
+        alert("Please allow location permission in your browser.");
       },
-      { enableHighAccuracy: true, maximumAge: 5000 }
+      { enableHighAccuracy: true, timeout: 10000 }
     );
   });
 }

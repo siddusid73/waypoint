@@ -651,14 +651,53 @@ html[data-theme="midnight"] .alert-success { background: #1e3128; border-color: 
 .locate-btn.tracking { background: #2563eb; }
 .locate-btn svg { width: 20px; height: 20px; }
 
-/* Sticky wrapper for trip-detail map so the GPS button stays pinned */
+/* Non-sticky wrapper so the trip-detail map never overlaps the turn-by-turn list */
 .detail-map-wrap {
   position: relative;
 }
-@media (min-width: 861px) {
-  .detail-map-wrap { position: sticky; top: 90px; }
-  .detail-map-wrap .detail-map { position: static; }
+.detail-map-wrap .detail-map {
+  position: static;
 }
+
+/* Route header + Start / Re-center / Restart / Exit navigation controls */
+.route-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.nav-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.nav-hud {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--pine);
+  color: #fff;
+  padding: 12px 16px;
+  border-radius: var(--radius);
+  margin-bottom: 10px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+.nav-hud-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.nav-hud-icon svg { width: 18px; height: 18px; }
+.nav-hud-text strong { display: block; font-size: 0.96rem; line-height: 1.25; }
+.nav-hud-text span { font-size: 0.8rem; opacity: 0.85; }
 
 /* ---------- Step 1 Start / End Mode Toggle & Colored Pins ---------- */
 .mode-toggle {
