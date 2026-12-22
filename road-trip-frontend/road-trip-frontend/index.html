@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Waypoint — Drive Beyond The Ordinary</title>
+<title>Waypoint — Into The Open Road</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <link rel="stylesheet" href="css/style.css" />
 </head>
@@ -16,111 +16,233 @@
       Waypoint
     </a>
     <div class="nav-links">
-      <a href="#explore-trips" class="active">Explore</a>
+      <a href="#curated-plans" class="active">160+ Plans</a>
+      <a href="#cinema-routes">Cinema</a>
       <a href="#atlas-map">Live Map</a>
-      <a href="create-trip.html">Plan a Trip</a>
+      <a href="create-trip.html">Create Manually</a>
     </div>
     <div id="nav-auth"></div>
   </div>
 </nav>
 
-<!-- Full-bleed editorial hero -->
+<!-- Full-bleed video + photography hero -->
 <header class="editorial-hero">
-  <div class="hero-bg-media" aria-hidden="true"></div>
+  <div class="hero-bg-media" aria-hidden="true">
+    <video class="hero-video" autoplay muted loop playsinline poster="https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=85">
+      <source src="https://cdn.coverr.co/videos/coverr-driving-through-the-mountains-5800/1080p.mp4" type="video/mp4" />
+    </video>
+  </div>
+  <div class="hero-scrim" aria-hidden="true"></div>
+
   <div class="container hero-inner">
+    <div class="hero-eyebrow hero-animate-1">Road Trips · Wilderness · Open Horizons</div>
     <h1 class="hero-headline hero-animate-1">
-      Drive Beyond
-      <span class="line-indent">The Ordinary</span>
+      Into The
+      <span class="line-indent">Open Road</span>
     </h1>
     <div class="hero-meta-grid hero-animate-2">
-      <ul class="hero-categories" id="hero-cat-list">
-        <li><button type="button" class="hero-cat-btn" data-quick-tag="road-trip">Road Trips <span>01</span></button></li>
-        <li><button type="button" class="hero-cat-btn" data-quick-tag="desert">Desert Routes <span>02</span></button></li>
-        <li><button type="button" class="hero-cat-btn" data-quick-tag="beach">Coastal Drives <span>03</span></button></li>
-        <li><button type="button" class="hero-cat-btn" data-quick-tag="heritage">Heritage Trails <span>04</span></button></li>
-        <li><button type="button" class="hero-cat-btn" data-quick-tag="hiking">Mountain Passes <span>05</span></button></li>
-      </ul>
-      <p class="hero-subcopy">
-        Create unforgettable journeys across real roads worldwide. Pick start and end points, map scenic stops with photos, calculate fuel, and navigate live with voice guidance.
-      </p>
+      <blockquote class="hero-quote">
+        “The core of a person’s spirit comes from new experiences — go out and live beneath wide skies.”
+        <cite>Inspired by Into the Wild</cite>
+      </blockquote>
+      <div class="hero-stats">
+        <div class="hero-stat-item"><strong id="stat-catalog-count">160+</strong><span>Curated Plans</span></div>
+        <div class="hero-stat-item"><strong>8</strong><span>Wild Worlds</span></div>
+        <div class="hero-stat-item"><strong>Live</strong><span>GPS &amp; Voice</span></div>
+      </div>
     </div>
   </div>
 
-  <!-- Glassmorphic search dock -->
+  <!-- Glass search dock — filters the curated trip catalog right on this page -->
   <div class="hero-dock hero-animate-3">
     <div class="container">
       <form class="hero-dock-form" id="search-form">
         <div class="dock-field">
           <label for="keyword-input">Destination or route</label>
-          <input type="text" id="keyword-input" placeholder='e.g. "Rajasthan", "Coast", or "Iceland"' />
+          <input type="text" id="keyword-input" placeholder='Try "Alaska", "Ladakh", "Goa", "Iceland", "Safari"…' />
         </div>
         <div class="dock-field">
-          <label for="hero-tag-select">Travel style</label>
-          <select id="hero-tag-select">
-            <option value="">All travel styles</option>
+          <label for="hero-category-select">Travel world</label>
+          <select id="hero-category-select">
+            <option value="">All worlds (Mountains, Oceans, Wildlife…)</option>
+            <option value="mountain">Mountains &amp; Passes</option>
+            <option value="ocean">Oceans &amp; Beaches</option>
+            <option value="desert">Deserts &amp; Dunes</option>
+            <option value="wildlife">Wildlife &amp; Safari</option>
+            <option value="trek">Trekking &amp; Forests</option>
+            <option value="snow">Snow &amp; Glaciers</option>
+            <option value="road">Open Highways</option>
+            <option value="heritage">Heritage &amp; Culture</option>
           </select>
         </div>
-        <button type="submit" class="dock-submit">Explore trips</button>
+        <button type="submit" class="dock-submit">Explore plans</button>
       </form>
     </div>
   </div>
 </header>
 
-<!-- Asymmetric editorial photography showcase -->
-<section class="editorial-section">
+<!-- Cinema-inspired journeys (Into the Wild, Walter Mitty, Wild, ZNMD, etc.) -->
+<section class="band band-alt" id="cinema-routes">
   <div class="container">
-    <div class="editorial-head-row scroll-reveal">
-      <h2 class="editorial-heading">
-        Start Your
-        <span class="indent">Adventure Today</span>
-      </h2>
-      <a href="#explore-trips" class="editorial-link">View all trips <svg data-lucide="arrow-up-right" style="width:15px;height:15px;"></svg></a>
+    <div class="band-head scroll-reveal">
+      <div>
+        <div class="eyebrow">Cinema &amp; Wanderlust</div>
+        <h2>Roads Inspired by Great Films</h2>
+      </div>
+      <a href="#curated-plans" class="editorial-link" id="filter-cinema-link">See all film-inspired routes <svg data-lucide="arrow-right" style="width:14px;height:14px;"></svg></a>
     </div>
 
-    <div class="showcase-grid">
-      <article class="showcase-card tall scroll-reveal" data-showcase-keyword="coast">
-        <div class="showcase-img-wrap">
-          <img src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1000&q=80" alt="Scenic coastal highway" loading="lazy" />
+    <div class="cinema-grid">
+      <article class="cinema-card scroll-reveal" data-film-search="Into the Wild">
+        <img src="https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1000&q=80" alt="Misty Alaskan pine wilderness" loading="lazy" />
+        <div class="cinema-card-body">
+          <span class="cinema-badge">Into the Wild</span>
+          <h3>Alaska Wilderness Highway</h3>
+          <p class="film-quote">“Freedom, pine silence, and roads that vanish into misty peaks.”</p>
+          <div class="cinema-meta">Fairbanks → Denali &amp; Healy · 7 Days</div>
         </div>
-        <div class="showcase-card-top">
-          <h3>Coastal Highways</h3>
-          <span>Ocean Views</span>
-        </div>
-        <p>Cliffside bends, sunrise beaches, and slow drives along the water's edge.</p>
       </article>
 
-      <article class="showcase-card mid offset-mid scroll-reveal scroll-delay-1" data-showcase-keyword="desert">
-        <div class="showcase-img-wrap">
-          <img src="https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=900&q=80" alt="Golden desert dunes" loading="lazy" />
+      <article class="cinema-card scroll-reveal scroll-delay-1" data-film-search="Walter Mitty">
+        <img src="https://images.unsplash.com/photo-1483347756197-71ef80e95f73?auto=format&fit=crop&w=1000&q=80" alt="Icelandic mountains and northern skies" loading="lazy" />
+        <div class="cinema-card-body">
+          <span class="cinema-badge">Walter Mitty</span>
+          <h3>Iceland Ring Road</h3>
+          <p class="film-quote">“See the world, brave the weather, and find what you came for.”</p>
+          <div class="cinema-meta">Reykjavik → Seydisfjordur · 10 Days</div>
         </div>
-        <div class="showcase-card-top">
-          <h3>Golden Desert Trails</h3>
-          <span>Heritage</span>
-        </div>
-        <p>Open highways through sandstone forts, dunes, and wide desert skies.</p>
       </article>
 
-      <article class="showcase-card compact offset-low scroll-reveal scroll-delay-2" data-showcase-keyword="mountain">
-        <div class="showcase-img-wrap">
-          <img src="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=900&q=80" alt="Alpine mountain pass" loading="lazy" />
+      <article class="cinema-card scroll-reveal scroll-delay-2" data-film-search="Motorcycle Diaries">
+        <img src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=1000&q=80" alt="Andean peaks and open valleys" loading="lazy" />
+        <div class="cinema-card-body">
+          <span class="cinema-badge">Motorcycle Diaries</span>
+          <h3>Andes &amp; Patagonia Run</h3>
+          <p class="film-quote">“Two wheels, endless skies, and a continent calling your name.”</p>
+          <div class="cinema-meta">Buenos Aires → Bariloche · 12 Days</div>
         </div>
-        <div class="showcase-card-top">
-          <h3>Mountain Passes</h3>
-          <span>Alpine</span>
+      </article>
+
+      <article class="cinema-card scroll-reveal" data-film-search="ZNMD">
+        <img src="https://images.unsplash.com/photo-1505118380757-91f5f5632de0?auto=format&fit=crop&w=1000&q=80" alt="Sunlit coastal cliffs in Spain" loading="lazy" />
+        <div class="cinema-card-body">
+          <span class="cinema-badge">ZNMD</span>
+          <h3>Coastal Spain Escape</h3>
+          <p class="film-quote">“Take the scenic road with the people who make every mile count.”</p>
+          <div class="cinema-meta">Barcelona → Pamplona · 8 Days</div>
         </div>
-        <p>High-altitude ridges, pine valleys, and unforgettable switchback roads.</p>
+      </article>
+
+      <article class="cinema-card scroll-reveal scroll-delay-1" data-film-search="Wild">
+        <img src="https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=1000&q=80" alt="Mountain ridge trekking trail" loading="lazy" />
+        <div class="cinema-card-body">
+          <span class="cinema-badge">Wild</span>
+          <h3>Pacific Crest Ridge &amp; Trail</h3>
+          <p class="film-quote">“Put yourself in the way of beauty and keep walking north.”</p>
+          <div class="cinema-meta">Ashland → Bridge of the Gods · 9 Days</div>
+        </div>
+      </article>
+
+      <article class="cinema-card scroll-reveal scroll-delay-2" data-film-search="Dil Chahta Hai">
+        <img src="https://images.unsplash.com/photo-1519046904884-53103b34b206?auto=format&fit=crop&w=1000&q=80" alt="Golden Goa ocean horizon" loading="lazy" />
+        <div class="cinema-card-body">
+          <span class="cinema-badge">Dil Chahta Hai</span>
+          <h3>Konkan to Chapora Fort</h3>
+          <p class="film-quote">“Windows down, sea air, and sunset forts that never grow old.”</p>
+          <div class="cinema-meta">Mumbai → Goa · 4 Days</div>
+        </div>
       </article>
     </div>
   </div>
 </section>
 
-<!-- Live interactive atlas map band -->
-<section class="atlas-band" id="atlas-map">
+<!-- 8 Wilderness Worlds photography gallery -->
+<section class="band" id="worlds-gallery">
+  <div class="container">
+    <div class="band-head scroll-reveal">
+      <div>
+        <div class="eyebrow">Explore By Atmosphere</div>
+        <h2>Choose Your Kind of Wild</h2>
+      </div>
+    </div>
+    <div class="worlds-grid">
+      <div class="world-tile scroll-reveal" data-world="mountain">
+        <img src="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=700&q=80" alt="Mountains" loading="lazy" />
+        <div class="world-tile-label"><strong>Mountains</strong><span>Passes, ridges &amp; peaks</span></div>
+      </div>
+      <div class="world-tile scroll-reveal scroll-delay-1" data-world="ocean">
+        <img src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=700&q=80" alt="Oceans and beaches" loading="lazy" />
+        <div class="world-tile-label"><strong>Oceans &amp; Beaches</strong><span>Cliffside coastal drives</span></div>
+      </div>
+      <div class="world-tile scroll-reveal scroll-delay-2" data-world="wildlife">
+        <img src="https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=700&q=80" alt="Wildlife safari" loading="lazy" />
+        <div class="world-tile-label"><strong>Wildlife &amp; Safari</strong><span>Tigers, lions &amp; forests</span></div>
+      </div>
+      <div class="world-tile scroll-reveal scroll-delay-3" data-world="desert">
+        <img src="https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=700&q=80" alt="Desert dunes" loading="lazy" />
+        <div class="world-tile-label"><strong>Deserts &amp; Dunes</strong><span>Starlight salt flats &amp; sand</span></div>
+      </div>
+      <div class="world-tile scroll-reveal" data-world="trek">
+        <img src="https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=700&q=80" alt="Trekking and lakes" loading="lazy" />
+        <div class="world-tile-label"><strong>Trekking &amp; Forests</strong><span>Valleys, roots &amp; waterfalls</span></div>
+      </div>
+      <div class="world-tile scroll-reveal scroll-delay-1" data-world="snow">
+        <img src="https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=700&q=80" alt="Snow and glaciers" loading="lazy" />
+        <div class="world-tile-label"><strong>Snow &amp; Glaciers</strong><span>Arctic fjords &amp; icefields</span></div>
+      </div>
+      <div class="world-tile scroll-reveal scroll-delay-2" data-world="road">
+        <img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=700&q=80" alt="Open highway road" loading="lazy" />
+        <div class="world-tile-label"><strong>Open Highways</strong><span>Endless scenic stretches</span></div>
+      </div>
+      <div class="world-tile scroll-reveal scroll-delay-3" data-world="heritage">
+        <img src="https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=700&q=80" alt="Heritage architecture" loading="lazy" />
+        <div class="world-tile-label"><strong>Heritage &amp; Culture</strong><span>Forts, ruins &amp; hill towns</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 160+ Curated World Road-Trip Plans Explorer -->
+<section class="band band-alt" id="curated-plans">
+  <div class="container">
+    <div class="band-head scroll-reveal">
+      <div>
+        <div class="eyebrow">Ready-Made Expedition Library</div>
+        <h2>Pick a Journey — Or Build Your Own</h2>
+      </div>
+      <a href="create-trip.html" class="btn btn-primary btn-sm"><svg data-lucide="plus"></svg>Create Manually</a>
+    </div>
+
+    <div class="catalog-toolbar">
+      <input type="text" id="catalog-search" class="catalog-search-inline" placeholder="Filter plans by city, country, or movie…" />
+      <select id="catalog-region" style="max-width:190px;">
+        <option value="">All regions</option>
+        <option value="India">India</option>
+        <option value="North America">North America</option>
+        <option value="Europe">Europe</option>
+        <option value="Asia">Asia</option>
+        <option value="Africa">Africa</option>
+        <option value="South America">South America</option>
+        <option value="Oceania">Oceania</option>
+      </select>
+      <span class="catalog-count" id="catalog-count">Showing 12 of 160+</span>
+    </div>
+
+    <div class="tag-chips" id="catalog-cat-chips" style="margin:0 0 24px;"></div>
+    <div class="catalog-grid" id="catalog-grid"></div>
+    <div class="load-more-wrap">
+      <button type="button" class="btn btn-secondary" id="catalog-load-more">Show more trips</button>
+    </div>
+  </div>
+</section>
+
+<!-- Live interactive GPS road atlas -->
+<section class="band" id="atlas-map">
   <div class="container atlas-grid">
     <div class="scroll-reveal">
       <div class="eyebrow">Live Road Atlas</div>
-      <h2>Every route,<br>pinned on Earth.</h2>
-      <p>Start right from your current GPS location or explore public journeys shared by travelers worldwide. Filter by travel style to focus the map.</p>
+      <h2>Your position,<br>every route on Earth.</h2>
+      <p>Your map opens right where you stand. Roam anywhere across continents and click the GPS button to return instantly. Community pins update live from your database.</p>
       <div class="tag-chips" id="tag-chips"></div>
     </div>
     <div class="map-wrap scroll-reveal scroll-delay-1" style="margin-bottom:0;">
@@ -132,60 +254,33 @@
   </div>
 </section>
 
-<!-- Browse real community trips -->
+<!-- Real community trips from Spring Boot + MySQL -->
 <main class="container section" id="explore-trips">
   <div class="section-head scroll-reveal">
     <div>
-      <div class="eyebrow">Community Routes</div>
-      <h2 id="results-heading" style="margin-bottom:0;">All trips</h2>
+      <div class="eyebrow">Saved by Travelers</div>
+      <h2 id="results-heading" style="margin-bottom:0;">Community Trips</h2>
     </div>
-    <a href="create-trip.html" class="btn btn-primary btn-sm"><svg data-lucide="plus"></svg>Plan your trip</a>
+    <a href="create-trip.html" class="btn btn-secondary btn-sm"><svg data-lucide="plus"></svg>Plan manually</a>
   </div>
   <div id="trip-grid" class="trip-grid reveal-stagger">
-    <div class="loading-state"><span class="spinner"></span>Loading trips…</div>
+    <div class="loading-state"><span class="spinner"></span>Loading community trips…</div>
   </div>
 </main>
 
-<!-- Editorial 3-step story strip -->
-<section class="steps-band">
-  <div class="container">
-    <div class="scroll-reveal">
-      <div class="eyebrow">Built for the Road</div>
-      <h2>From first idea to final turn.</h2>
-    </div>
-    <div class="steps-grid">
-      <div class="story-step scroll-reveal">
-        <div class="story-step-num">01 / PICK</div>
-        <h3>Drop A &amp; B anywhere</h3>
-        <p>Start from your live GPS dot or search any city on Earth. Drag green and red pins to fine-tune your exact pickup and drop points.</p>
-      </div>
-      <div class="story-step scroll-reveal scroll-delay-1">
-        <div class="story-step-num">02 / PLAN</div>
-        <h3>Add stops, photos &amp; budget</h3>
-        <p>Build a visual stop gallery, drag to reorder your itinerary, discover nearby hotels and fuel stations, and estimate total trip fuel cost.</p>
-      </div>
-      <div class="story-step scroll-reveal scroll-delay-2">
-        <div class="story-step-num">03 / DRIVE</div>
-        <h3>Navigate live with voice</h3>
-        <p>Tap Start to rotate the map in your travel direction with spoken turn prompts, live re-routing, and optional real-time traffic flow.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- Atmospheric closing CTA -->
-<section class="cta-band">
+<!-- Closing movie-inspired quote banner -->
+<section class="quote-band">
   <div class="container scroll-reveal">
-    <h2>Your next highway starts here.</h2>
-    <p>Map a weekend escape or a cross-country expedition in minutes — free and open to every traveler.</p>
-    <a href="create-trip.html" class="btn btn-primary">Create a trip <svg data-lucide="arrow-right"></svg></a>
+    <blockquote>“Happiness is only real when shared — pack light, chase wide horizons, and take the long road home.”</blockquote>
+    <cite>Inspired by Into the Wild · Built for Explorers</cite>
+    <a href="create-trip.html" class="btn btn-primary">Plan your route <svg data-lucide="arrow-right"></svg></a>
   </div>
 </section>
 
 <footer class="site-footer">
   <div class="container footer-row">
     <span class="footer-brand">Waypoint</span>
-    <span>Road trip planning &amp; sharing platform. Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></span>
+    <span>Into the open road. Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></span>
   </div>
 </footer>
 
@@ -194,6 +289,7 @@
 <script src="js/config.js"></script>
 <script src="js/api.js"></script>
 <script src="js/nav.js"></script>
+<script src="js/catalog.js"></script>
 <script src="js/browse.js"></script>
 </body>
 </html>

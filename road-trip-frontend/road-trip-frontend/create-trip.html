@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Create a trip — Waypoint</title>
+<title>Plan a Trip — Waypoint</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <link rel="stylesheet" href="css/style.css" />
 </head>
@@ -16,154 +16,184 @@
       Waypoint
     </a>
     <div class="nav-links">
-      <a href="index.html">Explore</a>
-      <a href="create-trip.html" class="active">Plan a Trip</a>
+      <a href="index.html#curated-plans">160+ Plans</a>
+      <a href="index.html#cinema-routes">Cinema</a>
+      <a href="index.html#atlas-map">Live Map</a>
+      <a href="create-trip.html" class="active">Create Manually</a>
     </div>
     <div id="nav-auth"></div>
   </div>
 </nav>
 
-<main class="container section">
-
-  <div id="guard" style="display:none;">
-    <div class="empty-state">You need to <a href="login.html">log in</a> before creating a trip.</div>
-  </div>
-
-  <div id="form-wrap" style="max-width: 760px;">
-    <h1 id="page-title">Create a trip</h1>
-    <p>Describe the journey first, then search or click the map to drop stops anywhere in the world.</p>
-
-    <div class="stepper">
-      <div class="step-pill active" id="step-pill-1"><span class="num">1</span>Trip details</div>
-      <div class="step-pill" id="step-pill-2"><span class="num">2</span>Add stops</div>
+<div class="page-backdrop">
+  <main class="container">
+    <div id="guard" style="display:none;">
+      <div class="empty-state" style="max-width:520px;margin:48px auto;">
+        <h2 style="margin-bottom:8px;">Sign in to plan your journey</h2>
+        <p style="margin:0 auto 20px;">Save custom routes, pickup &amp; drop pins, stops, and photos right to your account.</p>
+        <a href="login.html" class="btn btn-primary">Log in</a>
+      </div>
     </div>
 
-    <div id="alert-box" class="alert"></div>
+    <div id="form-wrap" class="create-layout">
+      <!-- Left: Glassmorphic trip builder form -->
+      <section class="glass-panel">
+        <div class="eyebrow">Route Studio</div>
+        <h1 id="page-title" style="margin-bottom:8px;">Create a trip</h1>
+        <p style="margin-bottom:22px;">Pick your start &amp; drop points on the map, or customize one of our 160+ curated journeys.</p>
 
-    <!-- STEP 1 -->
-    <div class="step-panel active" id="step-1">
-      <form id="trip-form">
-        <div class="field">
-          <label for="title">Trip title</label>
-          <input type="text" id="title" required placeholder="e.g. Pacific Coast Highway Road Trip" />
+        <div class="stepper">
+          <div class="step-pill active" id="step-pill-1"><span class="num">1</span>Trip details</div>
+          <div class="step-pill" id="step-pill-2"><span class="num">2</span>Add stops</div>
         </div>
-        <div class="field">
-          <label for="description">Description</label>
-          <textarea id="description" placeholder="What makes this route worth driving?"></textarea>
-        </div>
-        <div class="field field-row">
-          <div class="autocomplete-wrap">
-            <div class="label-with-clear">
-              <label for="start-location" style="margin:0;">Start location (Pickup)</label>
-              <button type="button" class="clear-loc-btn" id="clear-start-btn" title="Clear start location" style="display:none;">&times; Clear</button>
+
+        <div id="alert-box" class="alert"></div>
+
+        <!-- STEP 1 -->
+        <div class="step-panel active" id="step-1">
+          <form id="trip-form">
+            <div class="field">
+              <label for="title">Trip title</label>
+              <input type="text" id="title" required placeholder="e.g. Into the Wild: Alaska Highway" />
             </div>
-            <input type="text" id="start-location" placeholder="Search or pick on the map below…" autocomplete="off" />
-            <div class="autocomplete-list" id="start-location-list"></div>
-          </div>
-          <div class="autocomplete-wrap">
-            <div class="label-with-clear">
-              <label for="end-location" style="margin:0;">End location (Drop)</label>
-              <button type="button" class="clear-loc-btn" id="clear-end-btn" title="Clear end location" style="display:none;">&times; Clear</button>
+            <div class="field">
+              <label for="description">Description</label>
+              <textarea id="description" placeholder="What makes this route worth driving?"></textarea>
             </div>
-            <input type="text" id="end-location" placeholder="Search or pick on the map below…" autocomplete="off" />
-            <div class="autocomplete-list" id="end-location-list"></div>
-          </div>
+            <div class="field field-row">
+              <div class="autocomplete-wrap">
+                <div class="label-with-clear">
+                  <label for="start-location" style="margin:0;">Start location (Pickup)</label>
+                  <button type="button" class="clear-loc-btn" id="clear-start-btn" title="Clear start location" style="display:none;">&times; Clear</button>
+                </div>
+                <input type="text" id="start-location" placeholder="Search or pick on the map below…" autocomplete="off" />
+                <div class="autocomplete-list" id="start-location-list"></div>
+              </div>
+              <div class="autocomplete-wrap">
+                <div class="label-with-clear">
+                  <label for="end-location" style="margin:0;">End location (Drop)</label>
+                  <button type="button" class="clear-loc-btn" id="clear-end-btn" title="Clear end location" style="display:none;">&times; Clear</button>
+                </div>
+                <input type="text" id="end-location" placeholder="Search or pick on the map below…" autocomplete="off" />
+                <div class="autocomplete-list" id="end-location-list"></div>
+              </div>
+            </div>
+            <div class="field">
+              <div class="mode-toggle" role="group" aria-label="Choose which point to place on the map">
+                <button type="button" class="mode-btn active" data-mode="start" id="mode-start-btn">
+                  <span class="pin-swatch pin-swatch-start"></span>Set Start (Pickup)
+                </button>
+                <button type="button" class="mode-btn" data-mode="end" id="mode-end-btn">
+                  <span class="pin-swatch pin-swatch-end"></span>Set End (Drop)
+                </button>
+              </div>
+              <p class="map-hint" style="margin:8px 0 10px;">Click the map or drag the green/red pins to fine-tune. Distance auto-calculates along real roads.</p>
+              <div class="map-wrap">
+                <div id="route-picker-map" class="map-picker"></div>
+                <button type="button" class="locate-btn" id="step1-locate-btn" title="Use my current location" aria-label="Use my current location">
+                  <svg data-lucide="locate-fixed"></svg>
+                </button>
+              </div>
+              <div id="step1-route-preview"></div>
+            </div>
+            <div class="field field-row">
+              <div>
+                <label for="duration-days">Duration (days)</label>
+                <input type="number" id="duration-days" min="1" />
+              </div>
+              <div>
+                <label for="total-distance">Total distance (km)</label>
+                <input type="number" id="total-distance" min="0" step="0.1" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="tags">Tags</label>
+              <input type="text" id="tags" placeholder="mountains, desert, road-trip (comma-separated)" />
+              <div class="field-hint">Separate multiple tags with commas.</div>
+            </div>
+            <div class="field">
+              <label for="visibility">Visibility</label>
+              <select id="visibility">
+                <option value="PUBLIC">Public — anyone can browse this trip</option>
+                <option value="PRIVATE">Private — only visible to you</option>
+              </select>
+            </div>
+            <div class="form-actions">
+              <a href="index.html#curated-plans" class="btn btn-text">&larr; Browse 160+ plans</a>
+              <button type="submit" class="btn btn-primary" id="step1-submit">Save &amp; continue to stops →</button>
+            </div>
+          </form>
         </div>
-        <div class="field">
-          <div class="mode-toggle" role="group" aria-label="Choose which point to place on the map">
-            <button type="button" class="mode-btn active" data-mode="start" id="mode-start-btn">
-              <span class="pin-swatch pin-swatch-start"></span>Set Start (Pickup)
-            </button>
-            <button type="button" class="mode-btn" data-mode="end" id="mode-end-btn">
-              <span class="pin-swatch pin-swatch-end"></span>Set End (Drop)
-            </button>
+
+        <!-- STEP 2 -->
+        <div class="step-panel" id="step-2">
+          <div class="field autocomplete-wrap">
+            <label for="place-search"><svg data-lucide="search" style="width:14px;height:14px;vertical-align:-2px;"></svg> Search for a place anywhere in the world</label>
+            <input type="text" id="place-search" placeholder="e.g. &quot;Manali&quot;, &quot;Denali&quot;, &quot;Kyoto&quot;… (Enter for OpenStreetMap)" autocomplete="off" />
+            <div class="autocomplete-list" id="place-search-list"></div>
           </div>
-          <p class="map-hint" style="margin:6px 0 10px;">Click the map or drag the green/red pins to fine-tune. Distance auto-calculates along real roads.</p>
+          <p class="map-hint">Pick a result above, click anywhere on the map, or tap the GPS button to choose a stop.</p>
           <div class="map-wrap">
-            <div id="route-picker-map" class="map-picker"></div>
-            <button type="button" class="locate-btn" id="step1-locate-btn" title="Use my current location" aria-label="Use my current location">
+            <div id="stop-map" class="map-picker"></div>
+            <button type="button" class="locate-btn" id="locate-me-btn" title="Go to my current location" aria-label="Go to my current location">
               <svg data-lucide="locate-fixed"></svg>
             </button>
           </div>
-          <div id="step1-route-preview"></div>
-        </div>
-        <div class="field field-row">
-          <div>
-            <label for="duration-days">Duration (days)</label>
-            <input type="number" id="duration-days" min="1" />
+
+          <div class="field field-row">
+            <div class="field">
+              <label for="stop-name">Stop name</label>
+              <input type="text" id="stop-name" placeholder="e.g. Golden Gate Bridge" />
+            </div>
+            <div class="field">
+              <label for="stop-day">Day number</label>
+              <input type="number" id="stop-day" min="1" />
+            </div>
           </div>
-          <div>
-            <label for="total-distance">Total distance (km)</label>
-            <input type="number" id="total-distance" min="0" step="0.1" />
+          <div class="field">
+            <label for="stop-description">Notes (optional)</label>
+            <input type="text" id="stop-description" placeholder="Why stop here?" />
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="add-stop-btn" disabled>Click the map first</button>
+
+          <h3 style="margin-top:26px;">Stops on this trip</h3>
+          <ul class="stop-draft-list" id="stop-draft-list">
+            <li style="color:var(--ink-muted); list-style:none;">No stops added yet.</li>
+          </ul>
+
+          <div class="form-actions">
+            <button type="button" class="btn btn-text" id="back-btn">&larr; Back to details</button>
+            <a href="#" class="btn btn-primary" id="finish-btn">Finish &amp; view trip</a>
           </div>
         </div>
-        <div class="field">
-          <label for="tags">Tags</label>
-          <input type="text" id="tags" placeholder="beach, budget, road-trip (comma-separated)" />
-          <div class="field-hint">Separate multiple tags with commas.</div>
+      </section>
+
+      <!-- Right: Scenic inspiration & quick tips (eliminates empty right space!) -->
+      <aside class="create-aside">
+        <div class="aside-photo-card" id="aside-photo-card">
+          <img id="aside-photo-img" src="https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=900&q=80" alt="Open mountain road" />
+          <blockquote id="aside-quote">“It’s not always necessary to be strong, but to feel strong — go out into the wild.”</blockquote>
+          <cite id="aside-cite">Inspired by Into the Wild</cite>
         </div>
-        <div class="field">
-          <label for="visibility">Visibility</label>
-          <select id="visibility">
-            <option value="PUBLIC">Public — anyone can browse this trip</option>
-            <option value="PRIVATE">Private — only visible to you</option>
-          </select>
+
+        <div class="glass-panel" style="padding:22px;">
+          <div class="eyebrow" style="margin-bottom:8px;">Quick Planning Tips</div>
+          <ul style="margin:0;padding-left:18px;color:var(--ink-soft);font-size:0.88rem;line-height:1.75;">
+            <li>Use <strong style="color:var(--ink);">Set Start (A)</strong> and <strong style="color:var(--ink);">Set End (B)</strong> to auto-calculate real road km.</li>
+            <li>Drag green or red pins to adjust your exact pickup &amp; drop spots.</li>
+            <li>Press <strong style="color:var(--ink);">Enter</strong> inside search if autocomplete is slow.</li>
+            <li>You can add photos, reorder stops, and launch voice navigation after saving.</li>
+          </ul>
         </div>
-        <div class="form-actions">
-          <span></span>
-          <button type="submit" class="btn btn-primary" id="step1-submit">Save &amp; continue to stops →</button>
-        </div>
-      </form>
+      </aside>
     </div>
-
-    <!-- STEP 2 -->
-    <div class="step-panel" id="step-2">
-      <div class="field autocomplete-wrap">
-        <label for="place-search"><svg data-lucide="search" style="width:14px;height:14px;vertical-align:-2px;"></svg> Search for a place anywhere in the world</label>
-        <input type="text" id="place-search" placeholder="e.g. &quot;Machu Picchu&quot;, &quot;Kyoto&quot;, &quot;Banff National Park&quot;…" autocomplete="off" />
-        <div class="autocomplete-list" id="place-search-list"></div>
-      </div>
-      <p class="map-hint">Pick a result above, or click anywhere on the map, to choose a stop's location.</p>
-      <div class="map-wrap">
-        <div id="stop-map" class="map-picker"></div>
-        <button type="button" class="locate-btn" id="locate-me-btn" title="Go to my current location" aria-label="Go to my current location">
-          <svg data-lucide="locate-fixed"></svg>
-        </button>
-      </div>
-      
-      <div class="field field-row">
-        <div class="field">
-          <label for="stop-name">Stop name</label>
-          <input type="text" id="stop-name" placeholder="e.g. Golden Gate Bridge" />
-        </div>
-        <div class="field">
-          <label for="stop-day">Day number</label>
-          <input type="number" id="stop-day" min="1" />
-        </div>
-      </div>
-      <div class="field">
-        <label for="stop-description">Notes (optional)</label>
-        <input type="text" id="stop-description" placeholder="Why stop here?" />
-      </div>
-      <button type="button" class="btn btn-secondary btn-sm" id="add-stop-btn" disabled>Click the map first</button>
-
-      <h3 style="margin-top:28px;">Stops on this trip</h3>
-      <ul class="stop-draft-list" id="stop-draft-list">
-        <li style="color:var(--sage); list-style:none;">No stops added yet.</li>
-      </ul>
-
-      <div class="form-actions">
-        <button type="button" class="btn btn-text" id="back-btn">&larr; Back to details</button>
-        <a href="#" class="btn btn-primary" id="finish-btn">Finish &amp; view trip</a>
-      </div>
-    </div>
-  </div>
-</main>
+  </main>
+</div>
 
 <footer class="site-footer">
   <div class="container footer-row">
     <span class="footer-brand">Waypoint</span>
-    <span>Road trip planning &amp; sharing platform. Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></span>
+    <span>Into the open road. Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></span>
   </div>
 </footer>
 
@@ -172,6 +202,7 @@
 <script src="js/config.js"></script>
 <script src="js/api.js"></script>
 <script src="js/nav.js"></script>
+<script src="js/catalog.js"></script>
 <script src="js/routing.js"></script>
 <script src="js/geocode.js"></script>
 <script src="js/create-trip.js"></script>

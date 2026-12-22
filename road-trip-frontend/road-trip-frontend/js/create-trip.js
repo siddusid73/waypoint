@@ -507,7 +507,28 @@ document.addEventListener("DOMContentLoaded", () => {
   if (window.lucide) lucide.createIcons();
 
   const editId = new URLSearchParams(window.location.search).get("edit");
-  if (editId) prefillForEdit(editId);
+  const planId = new URLSearchParams(window.location.search).get("plan");
+  if (editId) {
+    prefillForEdit(editId);
+  } else if (planId && window.WAYPOINT_CATALOG) {
+    const plan = window.WAYPOINT_CATALOG.find((p) => String(p.id) === String(planId));
+    if (plan) {
+      document.getElementById("title").value = plan.title;
+      document.getElementById("description").value = plan.description;
+      document.getElementById("start-location").value = plan.startLocation;
+      document.getElementById("end-location").value = plan.endLocation;
+      document.getElementById("duration-days").value = plan.durationDays;
+      document.getElementById("total-distance").value = plan.totalDistanceKm;
+      document.getElementById("tags").value = [plan.category, plan.region.toLowerCase()].join(", ");
+      const imgEl = document.getElementById("aside-photo-img");
+      const quoteEl = document.getElementById("aside-quote");
+      const citeEl = document.getElementById("aside-cite");
+      if (imgEl && plan.image) imgEl.src = plan.image;
+      if (quoteEl) quoteEl.textContent = `“${plan.description}”`;
+      if (citeEl) citeEl.textContent = `${plan.region} · Best season: ${plan.season}${plan.filmRef ? " · " + plan.filmRef : ""}`;
+      updateClearButtons();
+    }
+  }
 
   document.getElementById("mode-start-btn").addEventListener("click", () => setPickerMode("start"));
   document.getElementById("mode-end-btn").addEventListener("click", () => setPickerMode("end"));

@@ -1,4 +1,5 @@
-/* Browse / home page: world map, search, tag filters, trip grid. */
+/* Browse / home page: 160+ curated world road trips, cinema routes,
+   worldwide live GPS map, and real community trips from the Spring Boot API. */
 
 let heroMap;
 let heroMarkerLayer;
@@ -6,16 +7,28 @@ let heroUserMarker = null;
 let heroCenteredOnUser = false;
 let activeTag = null;
 
+// Curated catalog filter state
+let catalogCategory = "";
+let catalogRegion = "";
+let catalogQuery = "";
+let catalogFilmOnly = false;
+let catalogShown = 12;
+
 const OSM_TILE_URL = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
 
 function initHeroMap() {
-  heroMap = L.map("hero-map", { scrollWheelZoom: false, attributionControl: false, minZoom: 2, maxBounds: [[-85, -180], [85, 180]], maxBoundsViscosity: 1.0 }).setView([20, 10], 2);
+  heroMap = L.map("hero-map", {
+    scrollWheelZoom: false,
+    attributionControl: false,
+    minZoom: 2,
+    maxBounds: [[-85, -180], [85, 180]],
+    maxBoundsViscosity: 1.0,
+  }).setView([20, 78], 4);
   L.tileLayer(OSM_TILE_URL, { attribution: "&copy; OpenStreetMap contributors", maxZoom: 18 }).addTo(heroMap);
   heroMarkerLayer = L.layerGroup().addTo(heroMap);
-  locateUserOnHeroMap(true, false); // show blue dot & center on load if permitted
+  locateUserOnHeroMap(true, false);
 }
 
-/** Shows the pulsing blue dot on the home map and optionally flies to it. */
 function locateUserOnHeroMap(centerMap = true, showAlertOnError = true) {
   if (!navigator.geolocation) {
     if (showAlertOnError) alert("Your browser does not support location access.");
@@ -50,22 +63,132 @@ function locateUserOnHeroMap(centerMap = true, showAlertOnError = true) {
   );
 }
 
-/** Pulls each trip's first stop (if any) so we can drop a pin for it on the world map. */
+/* ------------------------------------------------ CURATED 160+ CATALOG */
+
+function getFilteredCatalog() {
+  const all = window.WAYPOINT_CATALOG || [];
+  const q = catalogQuery.trim().toLowerCase();
+  return all.filter((p) => {
+    if (catalogCategory && p.category !== catalogCategory) return false;
+    if (catalogRegion && p.region !== catalogRegion) return false;
+    if (catalogFilmOnly && !p.filmRef) return false;
+    if (q) {
+      const hay = `${p.title} ${p.startLocation} ${p.endLocation} ${p.region} ${p.categoryLabel} ${p.description} ${p.filmRef || ""}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function renderCatalog() {
+  const grid = document.getElementById("catalog-grid");
+  const countEl = document.getElementById("catalog-count");
+  const moreBtn = document.getElementById("catalog-load-more");
+  if (!grid) return;
+
+  const list = getFilteredCatalog();
+  const visible = list.slice(0, catalogShown);
+  const totalAll = (window.WAYPOINT_CATALOG || []).length;
+  const statEl = document.getElementById("stat-catalog-count");
+  if (statEl && totalAll) statEl.textContent = String(totalAll);
+
+  countEl.textContent = list.length
+    ? `Showing ${visible.length} of ${list.length} plan${list.length === 1 ? "" : "s"}`
+    : "0 plans match";
+
+  if (!list.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">No curated plans match that filter. Try clearing search, or <a href="create-trip.html">create your own route</a>.</div>`;
+    moreBtn.style.display = "none";
+    return;
+  }
+
+  grid.innerHTML = visible
+    .map(
+      (p) => `
+      <article class="plan-card">
+        <div class="plan-img-wrap">
+          <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.title)}" loading="lazy" />
+          <span class="plan-cat-badge">${escapeHtml(p.categoryLabel)}</span>
+          ${p.filmRef ? `<span class="plan-film-badge">${escapeHtml(p.filmRef)}</span>` : ""}
+        </div>
+        <div class="plan-body">
+          <h3>${escapeHtml(p.title)}</h3>
+          <div class="plan-route">${escapeHtml(p.startLocation)} &rarr; ${escapeHtml(p.endLocation)}</div>
+          <p class="plan-desc">${escapeHtml(p.description)}</p>
+          <div class="plan-meta">
+            <span>${p.durationDays} days · ${p.totalDistanceKm} km</span>
+            <span>Best: ${escapeHtml(p.season)}</span>
+          </div>
+          <div class="plan-footer">
+            <a href="create-trip.html?plan=${p.id}" class="btn btn-primary btn-sm" style="flex:1;">Use this plan</a>
+          </div>
+        </div>
+      </article>`
+    )
+    .join("");
+
+  moreBtn.style.display = catalogShown < list.length ? "inline-flex" : "none";
+  moreBtn.textContent = `Show more (${list.length - visible.length} left)`;
+}
+
+function renderCatalogCategoryChips() {
+  const el = document.getElementById("catalog-cat-chips");
+  if (!el) return;
+  const labels = window.WAYPOINT_CATALOG_CATEGORIES || {};
+  const entries = [["", "All Worlds"], ...Object.entries(labels), ["__film__", "Cinema-Inspired"]];
+  el.innerHTML = entries
+    .map(([key, label]) => {
+      const active = (key === "__film__" && catalogFilmOnly) || (!catalogFilmOnly && key === catalogCategory);
+      return `<button type="button" class="chip${active ? " active" : ""}" data-cat="${escapeHtml(key)}">${escapeHtml(label)}</button>`;
+    })
+    .join("");
+
+  el.querySelectorAll(".chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const key = btn.dataset.cat;
+      if (key === "__film__") {
+        catalogFilmOnly = true;
+        catalogCategory = "";
+      } else {
+        catalogFilmOnly = false;
+        catalogCategory = key;
+      }
+      catalogShown = 12;
+      syncWorldTilesAndSelect();
+      renderCatalogCategoryChips();
+      renderCatalog();
+    });
+  });
+}
+
+function syncWorldTilesAndSelect() {
+  const sel = document.getElementById("hero-category-select");
+  if (sel) sel.value = catalogCategory;
+  document.querySelectorAll(".world-tile").forEach((t) => {
+    t.classList.toggle("active", t.dataset.world === catalogCategory && !catalogFilmOnly);
+  });
+}
+
+function jumpToCatalog() {
+  renderCatalogCategoryChips();
+  syncWorldTilesAndSelect();
+  renderCatalog();
+  document.getElementById("curated-plans").scrollIntoView({ behavior: "smooth" });
+}
+
+/* ------------------------------------------- COMMUNITY TRIPS & LIVE MAP */
+
 async function plotTripsOnMap(trips) {
   if (!heroMarkerLayer) return;
   heroMarkerLayer.clearLayers();
 
-  const withDetail = await Promise.allSettled(
-    trips.map((t) => Api.getTrip(t.id))
-  );
-
+  const withDetail = await Promise.allSettled(trips.map((t) => Api.getTrip(t.id)));
   const markers = [];
   withDetail.forEach((result) => {
     if (result.status !== "fulfilled") return;
     const trip = result.value;
     const firstStop = trip.stops && trip.stops[0];
     if (!firstStop) return;
-
     const marker = L.marker([firstStop.latitude, firstStop.longitude]).addTo(heroMarkerLayer);
     marker.bindPopup(
       `<strong>${escapeHtml(trip.title)}</strong><br>${escapeHtml(trip.startLocation ?? "")} → ${escapeHtml(trip.endLocation ?? "")}<br><a href="trip-detail.html?id=${trip.id}">View trip →</a>`
@@ -73,9 +196,7 @@ async function plotTripsOnMap(trips) {
     markers.push(marker);
   });
 
-  // On initial default load, keep the map centered on the user if GPS succeeded.
-  // When searching or filtering by tag, zoom to the matching trips instead.
-  const isFiltered = Boolean(activeTag || document.getElementById("keyword-input").value.trim());
+  const isFiltered = Boolean(activeTag || catalogQuery);
   if (markers.length && (isFiltered || !heroCenteredOnUser)) {
     const group = L.featureGroup(markers);
     heroMap.fitBounds(group.getBounds().pad(0.3), { maxZoom: 10 });
@@ -107,23 +228,22 @@ function tripCardHtml(trip) {
 async function loadTrips(keyword = "", tag = null) {
   const grid = document.getElementById("trip-grid");
   grid.classList.remove("in");
-  grid.innerHTML = `<div class="loading-state"><span class="spinner"></span>Loading trips… <span class="field-hint" style="margin:0;">(first load may take ~1 min if server is waking up)</span></div>`;
+  grid.innerHTML = `<div class="loading-state"><span class="spinner"></span>Loading community trips…</div>`;
 
   try {
     const page = await Api.browseTrips({ keyword, tag, page: 0, size: 24 });
     const trips = page.content ?? [];
-
     document.getElementById("results-heading").textContent =
-      keyword || tag ? `${trips.length} trip${trips.length === 1 ? "" : "s"} found` : "All trips";
+      keyword || tag ? `${trips.length} community trip${trips.length === 1 ? "" : "s"}` : "Community Trips";
 
     if (!trips.length) {
       if (heroMarkerLayer) heroMarkerLayer.clearLayers();
-      grid.innerHTML = `<div class="empty-state">No trips match yet. Be the first to <a href="create-trip.html">create one</a>.</div>`;
+      grid.innerHTML = `<div class="empty-state">No community trips match yet. Pick a plan above or <a href="create-trip.html">create one</a>.</div>`;
       return;
     }
 
     grid.innerHTML = trips.map(tripCardHtml).join("");
-    requestAnimationFrame(() => requestAnimationFrame(() => grid.classList.add("in"))); // fade+stagger the cards in
+    requestAnimationFrame(() => requestAnimationFrame(() => grid.classList.add("in")));
     plotTripsOnMap(trips);
   } catch (err) {
     grid.innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`;
@@ -132,17 +252,12 @@ async function loadTrips(keyword = "", tag = null) {
 
 async function loadTagChips() {
   const el = document.getElementById("tag-chips");
-  const select = document.getElementById("hero-tag-select");
+  if (!el) return;
   try {
     const tags = await Api.listTags();
     el.innerHTML = tags
       .map((t) => `<button type="button" class="chip" data-tag="${escapeHtml(t.name)}">${escapeHtml(t.name)}</button>`)
       .join("");
-    if (select) {
-      select.innerHTML = `<option value="">All travel styles</option>` +
-        tags.map((t) => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)}</option>`).join("");
-    }
-
     el.querySelectorAll(".chip").forEach((chip) => {
       chip.addEventListener("click", () => {
         const tag = chip.dataset.tag;
@@ -150,8 +265,7 @@ async function loadTagChips() {
         el.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
         activeTag = isActive ? null : tag;
         if (!isActive) chip.classList.add("active");
-        if (select) select.value = activeTag || "";
-        loadTrips(document.getElementById("keyword-input").value.trim(), activeTag);
+        loadTrips("", activeTag);
       });
     });
   } catch {
@@ -161,45 +275,71 @@ async function loadTagChips() {
 
 document.addEventListener("DOMContentLoaded", () => {
   initHeroMap();
+  renderCatalogCategoryChips();
+  renderCatalog();
   loadTagChips();
   loadTrips();
 
+  // Hero glass search dock filters the 160+ curated trip library directly (does NOT jump to create-trip!)
   document.getElementById("search-form").addEventListener("submit", (e) => {
     e.preventDefault();
-    const select = document.getElementById("hero-tag-select");
-    activeTag = select && select.value ? select.value : null;
-    document.querySelectorAll("#tag-chips .chip").forEach((c) => {
-      c.classList.toggle("active", c.dataset.tag === activeTag);
-    });
-    loadTrips(document.getElementById("keyword-input").value.trim(), activeTag);
-    document.getElementById("explore-trips").scrollIntoView({ behavior: "smooth" });
+    catalogQuery = document.getElementById("keyword-input").value.trim();
+    catalogCategory = document.getElementById("hero-category-select").value || "";
+    catalogFilmOnly = false;
+    catalogShown = 12;
+    document.getElementById("catalog-search").value = catalogQuery;
+    jumpToCatalog();
+    // Also filter community trips silently if a keyword matches
+    loadTrips(catalogQuery, null);
   });
 
-  // Hero left-side quick category buttons
-  document.querySelectorAll(".hero-cat-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const tag = btn.dataset.quickTag;
-      document.querySelectorAll(".hero-cat-btn").forEach((b) => b.classList.toggle("active", b === btn));
-      activeTag = tag;
-      const select = document.getElementById("hero-tag-select");
-      if (select) select.value = tag;
-      document.querySelectorAll("#tag-chips .chip").forEach((c) => {
-        c.classList.toggle("active", c.dataset.tag === tag);
-      });
-      loadTrips("", activeTag);
-      document.getElementById("explore-trips").scrollIntoView({ behavior: "smooth" });
+  // Inline catalog search & region dropdown
+  document.getElementById("catalog-search").addEventListener("input", (e) => {
+    catalogQuery = e.target.value;
+    catalogShown = 12;
+    renderCatalog();
+  });
+  document.getElementById("catalog-region").addEventListener("change", (e) => {
+    catalogRegion = e.target.value;
+    catalogShown = 12;
+    renderCatalog();
+  });
+  document.getElementById("catalog-load-more").addEventListener("click", () => {
+    catalogShown += 18;
+    renderCatalog();
+  });
+
+  // Wilderness world tiles filter the catalog
+  document.querySelectorAll(".world-tile").forEach((tile) => {
+    tile.addEventListener("click", () => {
+      catalogCategory = tile.dataset.world;
+      catalogFilmOnly = false;
+      catalogQuery = "";
+      document.getElementById("catalog-search").value = "";
+      catalogShown = 12;
+      jumpToCatalog();
     });
   });
 
-  // Asymmetric showcase cards jump to filtered trips
-  document.querySelectorAll(".showcase-card[data-showcase-keyword]").forEach((card) => {
+  // Cinema cards filter the matching film route
+  document.querySelectorAll(".cinema-card[data-film-search]").forEach((card) => {
     card.addEventListener("click", () => {
-      const kw = card.dataset.showcaseKeyword;
-      document.getElementById("keyword-input").value = kw;
-      activeTag = null;
-      loadTrips(kw, null);
-      document.getElementById("explore-trips").scrollIntoView({ behavior: "smooth" });
+      catalogQuery = card.dataset.filmSearch;
+      catalogCategory = "";
+      catalogFilmOnly = true;
+      document.getElementById("catalog-search").value = catalogQuery;
+      catalogShown = 12;
+      jumpToCatalog();
     });
+  });
+  document.getElementById("filter-cinema-link").addEventListener("click", (e) => {
+    e.preventDefault();
+    catalogQuery = "";
+    catalogCategory = "";
+    catalogFilmOnly = true;
+    document.getElementById("catalog-search").value = "";
+    catalogShown = 16;
+    jumpToCatalog();
   });
 
   const heroLocateBtn = document.getElementById("hero-locate-btn");
