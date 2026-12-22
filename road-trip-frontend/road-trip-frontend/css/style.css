@@ -773,12 +773,12 @@ body.has-hero-nav .navbar.scrolled {
 .photo-marker:hover { transform: translate(-50%, -100%) scale(1.06); z-index: 900; }
 .photo-marker-frame {
   position: relative;
-  width: 84px;
-  height: 60px;
-  border-radius: 12px;
+  width: 112px;
+  height: 78px;
+  border-radius: 14px;
   overflow: hidden;
   border: none;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.48);
   background: #18232e;
 }
 .photo-marker-frame img {
@@ -797,10 +797,10 @@ body.has-hero-nav .navbar.scrolled {
 }
 .photo-marker-name {
   position: absolute;
-  top: calc(100% + 2px);
+  top: calc(100% + 3px);
   left: 50%;
   transform: translateX(-50%);
-  font-size: 0.78rem;
+  font-size: 0.82rem;
   font-weight: 700;
   color: #14191e;
   white-space: nowrap;

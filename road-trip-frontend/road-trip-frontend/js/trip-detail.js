@@ -77,8 +77,8 @@ async function drawTripRoute(stops) {
       L.polyline(route.coordinates, { color: "#a8512f", weight: 4, opacity: 0.85 }).addTo(routeLineLayer);
       fullRouteBounds = L.latLngBounds(route.coordinates);
       detailMap.fitBounds(fullRouteBounds, {
-        paddingTopLeft: [56, 86],
-        paddingBottomRight: [56, 34],
+        paddingTopLeft: [72, 108],
+        paddingBottomRight: [72, 36],
       });
       routeInfoEl.innerHTML = `
         <div class="route-info-badge">
@@ -97,8 +97,8 @@ async function drawTripRoute(stops) {
   L.polyline(straightLatLngs, { color: "#a8512f", weight: 3, dashArray: "6 6" }).addTo(routeLineLayer);
   fullRouteBounds = L.latLngBounds(straightLatLngs);
   detailMap.fitBounds(fullRouteBounds, {
-    paddingTopLeft: [56, 86],
-    paddingBottomRight: [56, 34],
+    paddingTopLeft: [72, 108],
+    paddingBottomRight: [72, 36],
   });
   if (stops.length >= 2) {
     routeInfoEl.innerHTML = `<p class="field-hint">Couldn't reach the live routing service — showing a straight-line preview instead.</p>`;
