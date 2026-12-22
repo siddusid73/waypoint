@@ -10,19 +10,43 @@ function showStep(n) {
   document.getElementById("step-" + n).classList.add("active");
   // The step-2 map was created while its panel was hidden (0x0 size). Tell
   // Leaflet to re-measure now that it is visible, or tiles/clicks are misaligned.
-  if (n === 2 && stopMap) setTimeout(() => stopMap.invalidateSize(), 60);
-
+  if (n === 2 && stopMap) {
+    setTimeout(() => {
+      stopMap.invalidateSize();
+      if (userLocationMarker) stopMap.panTo(userLocationMarker.getLatLng());
+    }, 60);
+  }
   document.querySelectorAll(".step-pill").forEach((p) => p.classList.remove("active"));
   document.getElementById("step-pill-" + n).classList.add("active");
   if (n === 2) document.getElementById("step-pill-1").classList.add("done");
 }
 
 let pendingMarker = null;
+let userLocationMarker = null;
 const OSM_TILE_URL = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
+
+/** Moves the map to the user's live GPS spot and draws a blue "You are here" dot. */
+async function centerMapOnUser(map, zoom = 14) {
+  try {
+    const { lat, lon } = await getCurrentBrowserLocation();
+    const here = L.latLng(lat, lon);
+    map.setView(here, zoom);
+
+    const icon = L.divIcon({ className: "user-dot", iconSize: [16, 16], iconAnchor: [8, 8] });
+    if (userLocationMarker) map.removeLayer(userLocationMarker);
+    userLocationMarker = L.marker(here, { icon, interactive: false }).addTo(map);
+    return here;
+  } catch (err) {
+    console.info("Could not center on user location:", err.message);
+    return null;
+  }
+}
 
 function initStopMap() {
   stopMap = L.map("stop-map", { attributionControl: false, minZoom: 2, maxBounds: [[-85, -180], [85, 180]], maxBoundsViscosity: 1.0 }).setView([20, 10], 2);
   L.tileLayer(OSM_TILE_URL, { attribution: "&copy; OpenStreetMap contributors" }).addTo(stopMap);
+
+  centerMapOnUser(stopMap, 14);
 
   stopMap.on("click", (e) => placePendingMarker(e.latlng));
 
@@ -32,11 +56,20 @@ function initStopMap() {
   };
 }
 
-/** Shared by both "click the map" and "pick a worldwide search result". */
+/** Shared by "click map", "drag pin", "current location", and "search". */
 function placePendingMarker(latlng) {
   pendingLatLng = latlng;
-  if (pendingMarker) stopMap.removeLayer(pendingMarker);
-  pendingMarker = L.marker(latlng, { opacity: 0.7 }).addTo(stopMap);
+  if (pendingMarker) {
+    pendingMarker.setLatLng(latlng);
+  } else {
+    pendingMarker = L.marker(latlng, { opacity: 0.9, draggable: true }).addTo(stopMap);
+    pendingMarker.on("dragend", async () => {
+      const moved = pendingMarker.getLatLng();
+      pendingLatLng = moved;
+      const label = await reverseGeocode(moved.lat, moved.lng);
+      document.getElementById("stop-name").value = label.split(",")[0];
+    });
+  }
   document.getElementById("add-stop-btn").disabled = false;
   document.getElementById("add-stop-btn").textContent = "Add this stop";
 }

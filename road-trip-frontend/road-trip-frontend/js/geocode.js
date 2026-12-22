@@ -106,3 +106,63 @@ function attachGeocodeAutocomplete(inputEl, listEl, onSelect) {
     }
   });
 }
+
+/**
+ * Converts (lat, lon) into a readable place name.
+ * Tries Photon first, then Nominatim (single click only, NOT autocomplete).
+ * If both fail, falls back to formatted coordinates so the button always works.
+ */
+async function reverseGeocode(lat, lon) {
+  // 1) Try Photon reverse
+  try {
+    const r = await fetch(`https://photon.komoot.io/reverse?lat=${lat}&lon=${lon}&lang=en`);
+    if (r.ok) {
+      const data = await r.json();
+      const first = data.features && data.features[0];
+      if (first && first.properties) {
+        const label = photonLabel(first.properties);
+        if (label) return label;
+      }
+    }
+  } catch (err) {
+    console.warn("Photon reverse failed:", err);
+  }
+
+  // 2) Fallback: OpenStreetMap Nominatim (single user click = OK under fair-use)
+  try {
+    const r = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`
+    );
+    if (r.ok) {
+      const data = await r.json();
+      if (data.display_name) return data.display_name;
+    }
+  } catch (err) {
+    console.warn("Nominatim reverse failed:", err);
+  }
+
+  // 3) Final fallback: raw coordinates (never fails!)
+  return `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+}
+
+/**
+ * Asks the browser for the user's GPS position and returns { lat, lon }.
+ * Wraps the callback-based Geolocation API in a Promise so we can use await.
+ */
+function getCurrentBrowserLocation() {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(new Error("Your browser does not support location access."));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
+      (err) => {
+        if (err.code === 1) reject(new Error("Location permission was denied."));
+        else if (err.code === 2) reject(new Error("Could not determine your location."));
+        else reject(new Error("Location request timed out. Try again."));
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  });
+}
