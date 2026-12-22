@@ -67,6 +67,7 @@ public class SecurityConfig {
                         // --- Public endpoints: no login required ---
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/trips/my").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/trips/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/tags/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/stops/*/photos").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/users/**").permitAll()
