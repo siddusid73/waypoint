@@ -183,16 +183,17 @@ body.has-hero-nav .navbar.scrolled {
 }
 .hero-bg-media {
   position: absolute;
-  inset: -4% 0;
+  inset: -6%;
   z-index: 0;
   background:
     url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=85') center/cover no-repeat;
   will-change: transform;
-  animation: heroDrift 24s ease-in-out infinite alternate;
+  transform-origin: center center;
+  animation: heroDrift 14s ease-in-out infinite alternate;
 }
 @keyframes heroDrift {
-  from { transform: scale(1.02) translate3d(0, 0, 0); }
-  to { transform: scale(1.1) translate3d(-1.5%, -1%, 0); }
+  from { transform: scale(1.04) translate3d(1.5%, 0.8%, 0); }
+  to { transform: scale(1.16) translate3d(-2.5%, -1.6%, 0); }
 }
 .hero-video {
   position: absolute;
