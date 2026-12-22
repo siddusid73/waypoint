@@ -2,6 +2,7 @@
 
 let detailMap = null;
 let routeLineLayer = null;
+let stopPinsLayer = null;
 let nearbyMarkerLayer = null;
 let currentTrip = null;
 let activeNearbyCategory = null;
@@ -28,17 +29,16 @@ const OSM_TILE_URL = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
  * roads); if that's unavailable (offline, <2 stops, no road connection) it
  * falls back to a straight dashed line so the page still works.
  */
-async function renderMap(stops) {
-  detailMap = L.map("detail-map", { attributionControl: false, minZoom: 2, maxBounds: [[-85, -180], [85, 180]], maxBoundsViscosity: 1.0 }).setView([20, 10], 2);
-  L.tileLayer(OSM_TILE_URL, { attribution: "&copy; OpenStreetMap contributors" }).addTo(detailMap);
-  routeLineLayer = L.layerGroup().addTo(detailMap);
-  nearbyMarkerLayer = L.layerGroup().addTo(detailMap);
+async function drawTripRoute(stops) {
+  if (!stopPinsLayer || !routeLineLayer) return;
+  stopPinsLayer.clearLayers();
+  routeLineLayer.clearLayers();
 
   if (!stops.length) return;
 
   stops.forEach((stop, i) => {
     L.marker([stop.latitude, stop.longitude])
-      .addTo(detailMap)
+      .addTo(stopPinsLayer)
       .bindPopup(`<strong>${i + 1}. ${escapeHtml(stop.name)}</strong>`);
   });
 
@@ -48,7 +48,6 @@ async function renderMap(stops) {
   if (stops.length >= 2) {
     const route = await calculateDrivingRoute(stops);
     if (route) {
-      routeLineLayer.clearLayers();
       L.polyline(route.coordinates, { color: "#a8512f", weight: 4, opacity: 0.85 }).addTo(routeLineLayer);
       fullRouteBounds = L.latLngBounds(route.coordinates).pad(0.2);
       detailMap.fitBounds(fullRouteBounds);
@@ -65,13 +64,24 @@ async function renderMap(stops) {
   }
 
   // Fallback: no route service response - draw a straight dashed line instead.
-  routeLineLayer.clearLayers();
   L.polyline(straightLatLngs, { color: "#a8512f", weight: 3, dashArray: "6 6" }).addTo(routeLineLayer);
   fullRouteBounds = L.latLngBounds(straightLatLngs).pad(0.25);
   detailMap.fitBounds(fullRouteBounds);
   if (stops.length >= 2) {
     routeInfoEl.innerHTML = `<p class="field-hint">Couldn't reach the live routing service — showing a straight-line preview instead.</p>`;
+  } else {
+    routeInfoEl.innerHTML = "";
   }
+}
+
+async function renderMap(stops) {
+  detailMap = L.map("detail-map", { attributionControl: false, minZoom: 2, maxBounds: [[-85, -180], [85, 180]], maxBoundsViscosity: 1.0 }).setView([20, 10], 2);
+  L.tileLayer(OSM_TILE_URL, { attribution: "&copy; OpenStreetMap contributors" }).addTo(detailMap);
+  routeLineLayer = L.layerGroup().addTo(detailMap);
+  stopPinsLayer = L.layerGroup().addTo(detailMap);
+  nearbyMarkerLayer = L.layerGroup().addTo(detailMap);
+
+  await drawTripRoute(stops);
 }
 
 /* ------------------------------------------------------ TURN-BY-TURN & VOICE */
@@ -102,7 +112,7 @@ function applyMapRotation(headingDeg, active) {
   if (active && headingDeg != null && !Number.isNaN(headingDeg)) {
     currentHeading = headingDeg;
     mapEl.classList.add("nav-rotating");
-    mapEl.style.transform = `scale(1.42) rotate(${-headingDeg}deg)`;
+    mapEl.style.transform = `scale(1.88) rotate(${-headingDeg}deg)`;
   } else {
     currentHeading = 0;
     mapEl.classList.remove("nav-rotating");
@@ -223,7 +233,11 @@ function stopNavigation() {
     const dotIcon = L.divIcon({ className: "user-dot", iconSize: [16, 16], iconAnchor: [8, 8] });
     liveUserMarker.setIcon(dotIcon);
   }
-  if (fullRouteBounds && detailMap) detailMap.fitBounds(fullRouteBounds);
+  if (currentTrip && currentTrip.stops) {
+    drawTripRoute(currentTrip.stops);
+  } else if (fullRouteBounds && detailMap) {
+    detailMap.fitBounds(fullRouteBounds);
+  }
   updateNavButtonsUi();
 }
 
@@ -273,6 +287,13 @@ function startNavigation() {
       if (firstFix) {
         detailMap.flyTo(here, 16, { duration: 0.7 });
         firstFix = false;
+        // If user is far (>1 km) from the trip's first stop, auto-draw a blue route from right here!
+        if (currentTrip && currentTrip.stops.length) {
+          const s0 = currentTrip.stops[0];
+          if (haversineKm(here.lat, here.lng, s0.latitude, s0.longitude) > 1.0) {
+            restartRouteFromCurrentPosition();
+          }
+        }
       } else if (autoFollowUser) {
         detailMap.panTo(here, { animate: true, duration: 0.4 });
       }
@@ -481,19 +502,48 @@ function renderStops(stops) {
     el.innerHTML = `<p>No stops added to this trip yet.</p>`;
     return;
   }
+  const user = getUser();
+  const isOwner = user && currentTrip && user.userId === currentTrip.ownerId;
+
   el.innerHTML = stops
     .map(
       (s, i) => `
       <li class="stop-item">
         <div class="stop-num">${i + 1}</div>
-        <div>
+        <div style="flex:1;min-width:0;">
           ${s.dayNumber ? `<div class="stop-day">Day ${s.dayNumber}</div>` : ""}
           <h4>${escapeHtml(s.name)}</h4>
           <p style="margin:0;">${escapeHtml(s.description ?? "")}</p>
         </div>
+        ${isOwner ? `<button type="button" class="icon-btn stop-delete-btn" data-stop-id="${s.id}" data-idx="${i}" title="Delete stop" aria-label="Delete stop"><svg data-lucide="trash-2"></svg></button>` : ""}
       </li>`
     )
     .join("");
+  if (window.lucide) lucide.createIcons();
+
+  if (isOwner) {
+    el.querySelectorAll(".stop-delete-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const stopId = Number(btn.dataset.stopId);
+        const idx = Number(btn.dataset.idx);
+        if (!confirm("Delete this stop from the trip?")) return;
+        btn.disabled = true;
+        try {
+          await Api.deleteStop(currentTrip.id, stopId);
+          currentTrip.stops.splice(idx, 1);
+          document.getElementById("stat-stops").textContent = currentTrip.stops.length;
+          renderStops(currentTrip.stops);
+          await drawTripRoute(currentTrip.stops);
+          if (!currentTrip.stops.length) {
+            document.querySelector(".nearby-panel").style.display = "none";
+          }
+        } catch (err) {
+          btn.disabled = false;
+          alert(err.message);
+        }
+      });
+    });
+  }
 }
 
 async function renderComments(tripId) {

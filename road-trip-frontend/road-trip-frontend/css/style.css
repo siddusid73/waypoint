@@ -805,6 +805,8 @@ html[data-theme="midnight"] .alert-success { background: #1e3128; border-color: 
 
 /* ---------- Trip detail tags & Turn-by-turn directions ---------- */
 .detail-tags { margin-top: 10px; }
+.stop-delete-btn { align-self: center; flex-shrink: 0; }
+.stop-delete-btn:hover { border-color: var(--danger); color: var(--danger); }
 .turns-panel { margin-top: 24px; }
 .turns-header {
   display: flex;
