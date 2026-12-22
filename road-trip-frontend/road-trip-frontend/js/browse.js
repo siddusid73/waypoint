@@ -132,11 +132,16 @@ async function loadTrips(keyword = "", tag = null) {
 
 async function loadTagChips() {
   const el = document.getElementById("tag-chips");
+  const select = document.getElementById("hero-tag-select");
   try {
     const tags = await Api.listTags();
     el.innerHTML = tags
       .map((t) => `<button type="button" class="chip" data-tag="${escapeHtml(t.name)}">${escapeHtml(t.name)}</button>`)
       .join("");
+    if (select) {
+      select.innerHTML = `<option value="">All travel styles</option>` +
+        tags.map((t) => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)}</option>`).join("");
+    }
 
     el.querySelectorAll(".chip").forEach((chip) => {
       chip.addEventListener("click", () => {
@@ -145,11 +150,12 @@ async function loadTagChips() {
         el.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
         activeTag = isActive ? null : tag;
         if (!isActive) chip.classList.add("active");
+        if (select) select.value = activeTag || "";
         loadTrips(document.getElementById("keyword-input").value.trim(), activeTag);
       });
     });
   } catch {
-    el.innerHTML = ""; // tag loading is a nice-to-have, fail silently
+    el.innerHTML = "";
   }
 }
 
@@ -160,7 +166,40 @@ document.addEventListener("DOMContentLoaded", () => {
 
   document.getElementById("search-form").addEventListener("submit", (e) => {
     e.preventDefault();
+    const select = document.getElementById("hero-tag-select");
+    activeTag = select && select.value ? select.value : null;
+    document.querySelectorAll("#tag-chips .chip").forEach((c) => {
+      c.classList.toggle("active", c.dataset.tag === activeTag);
+    });
     loadTrips(document.getElementById("keyword-input").value.trim(), activeTag);
+    document.getElementById("explore-trips").scrollIntoView({ behavior: "smooth" });
+  });
+
+  // Hero left-side quick category buttons
+  document.querySelectorAll(".hero-cat-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const tag = btn.dataset.quickTag;
+      document.querySelectorAll(".hero-cat-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      activeTag = tag;
+      const select = document.getElementById("hero-tag-select");
+      if (select) select.value = tag;
+      document.querySelectorAll("#tag-chips .chip").forEach((c) => {
+        c.classList.toggle("active", c.dataset.tag === tag);
+      });
+      loadTrips("", activeTag);
+      document.getElementById("explore-trips").scrollIntoView({ behavior: "smooth" });
+    });
+  });
+
+  // Asymmetric showcase cards jump to filtered trips
+  document.querySelectorAll(".showcase-card[data-showcase-keyword]").forEach((card) => {
+    card.addEventListener("click", () => {
+      const kw = card.dataset.showcaseKeyword;
+      document.getElementById("keyword-input").value = kw;
+      activeTag = null;
+      loadTrips(kw, null);
+      document.getElementById("explore-trips").scrollIntoView({ behavior: "smooth" });
+    });
   });
 
   const heroLocateBtn = document.getElementById("hero-locate-btn");

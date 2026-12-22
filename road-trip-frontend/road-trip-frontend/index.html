@@ -1,14 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>(function(){var t=localStorage.getItem('waypoint_theme')||'explorer';document.documentElement.setAttribute('data-theme',t);})();</script>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Waypoint — Browse road trips around the world</title>
+<title>Waypoint — Drive Beyond The Ordinary</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <link rel="stylesheet" href="css/style.css" />
 </head>
-<body data-page="browse">
+<body class="has-hero-nav">
 
 <nav class="navbar">
   <div class="container">
@@ -17,54 +16,183 @@
       Waypoint
     </a>
     <div class="nav-links">
-      <a href="index.html" class="active"><svg data-lucide="compass"></svg>Browse</a>
-      <a href="create-trip.html"><svg data-lucide="route"></svg>Create a trip</a>
+      <a href="#explore-trips" class="active">Explore</a>
+      <a href="#atlas-map">Live Map</a>
+      <a href="create-trip.html">Plan a Trip</a>
     </div>
-    <div style="display:flex; align-items:center; gap:14px;">
-      <div id="theme-switcher-slot"></div>
-      <div id="nav-auth"></div>
-    </div>
+    <div id="nav-auth"></div>
   </div>
 </nav>
 
-<header class="hero">
-  <div class="container hero-grid">
-    <div>
-      <div class="hero-eyebrow hero-animate-1">Road trips, everywhere</div>
-      <h1 class="hero-animate-1">Plan the route.<br>Share the journey.</h1>
-      <p class="lede hero-animate-2">Browse road trips planned by travelers around the world, or map out your own — stop by stop, with photos and notes along the way.</p>
-      <form class="search-bar hero-animate-2" id="search-form">
-        <input type="text" id="keyword-input" placeholder="Search by place, e.g. &quot;Iceland&quot; or &quot;coast&quot;" />
-        <button type="submit" class="btn btn-primary"><svg data-lucide="search"></svg>Search</button>
-      </form>
-      <div class="tag-chips hero-animate-3" id="tag-chips"></div>
+<!-- Full-bleed editorial hero -->
+<header class="editorial-hero">
+  <div class="hero-bg-media" aria-hidden="true"></div>
+  <div class="container hero-inner">
+    <h1 class="hero-headline hero-animate-1">
+      Drive Beyond
+      <span class="line-indent">The Ordinary</span>
+    </h1>
+    <div class="hero-meta-grid hero-animate-2">
+      <ul class="hero-categories" id="hero-cat-list">
+        <li><button type="button" class="hero-cat-btn" data-quick-tag="road-trip">Road Trips <span>01</span></button></li>
+        <li><button type="button" class="hero-cat-btn" data-quick-tag="desert">Desert Routes <span>02</span></button></li>
+        <li><button type="button" class="hero-cat-btn" data-quick-tag="beach">Coastal Drives <span>03</span></button></li>
+        <li><button type="button" class="hero-cat-btn" data-quick-tag="heritage">Heritage Trails <span>04</span></button></li>
+        <li><button type="button" class="hero-cat-btn" data-quick-tag="hiking">Mountain Passes <span>05</span></button></li>
+      </ul>
+      <p class="hero-subcopy">
+        Create unforgettable journeys across real roads worldwide. Pick start and end points, map scenic stops with photos, calculate fuel, and navigate live with voice guidance.
+      </p>
     </div>
-    <div class="map-wrap hero-animate-3" style="margin-bottom:0;">
+  </div>
+
+  <!-- Glassmorphic search dock -->
+  <div class="hero-dock hero-animate-3">
+    <div class="container">
+      <form class="hero-dock-form" id="search-form">
+        <div class="dock-field">
+          <label for="keyword-input">Destination or route</label>
+          <input type="text" id="keyword-input" placeholder='e.g. "Rajasthan", "Coast", or "Iceland"' />
+        </div>
+        <div class="dock-field">
+          <label for="hero-tag-select">Travel style</label>
+          <select id="hero-tag-select">
+            <option value="">All travel styles</option>
+          </select>
+        </div>
+        <button type="submit" class="dock-submit">Explore trips</button>
+      </form>
+    </div>
+  </div>
+</header>
+
+<!-- Asymmetric editorial photography showcase -->
+<section class="editorial-section">
+  <div class="container">
+    <div class="editorial-head-row scroll-reveal">
+      <h2 class="editorial-heading">
+        Start Your
+        <span class="indent">Adventure Today</span>
+      </h2>
+      <a href="#explore-trips" class="editorial-link">View all trips <svg data-lucide="arrow-up-right" style="width:15px;height:15px;"></svg></a>
+    </div>
+
+    <div class="showcase-grid">
+      <article class="showcase-card tall scroll-reveal" data-showcase-keyword="coast">
+        <div class="showcase-img-wrap">
+          <img src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1000&q=80" alt="Scenic coastal highway" loading="lazy" />
+        </div>
+        <div class="showcase-card-top">
+          <h3>Coastal Highways</h3>
+          <span>Ocean Views</span>
+        </div>
+        <p>Cliffside bends, sunrise beaches, and slow drives along the water's edge.</p>
+      </article>
+
+      <article class="showcase-card mid offset-mid scroll-reveal scroll-delay-1" data-showcase-keyword="desert">
+        <div class="showcase-img-wrap">
+          <img src="https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=900&q=80" alt="Golden desert dunes" loading="lazy" />
+        </div>
+        <div class="showcase-card-top">
+          <h3>Golden Desert Trails</h3>
+          <span>Heritage</span>
+        </div>
+        <p>Open highways through sandstone forts, dunes, and wide desert skies.</p>
+      </article>
+
+      <article class="showcase-card compact offset-low scroll-reveal scroll-delay-2" data-showcase-keyword="mountain">
+        <div class="showcase-img-wrap">
+          <img src="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=900&q=80" alt="Alpine mountain pass" loading="lazy" />
+        </div>
+        <div class="showcase-card-top">
+          <h3>Mountain Passes</h3>
+          <span>Alpine</span>
+        </div>
+        <p>High-altitude ridges, pine valleys, and unforgettable switchback roads.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- Live interactive atlas map band -->
+<section class="atlas-band" id="atlas-map">
+  <div class="container atlas-grid">
+    <div class="scroll-reveal">
+      <div class="eyebrow">Live Road Atlas</div>
+      <h2>Every route,<br>pinned on Earth.</h2>
+      <p>Start right from your current GPS location or explore public journeys shared by travelers worldwide. Filter by travel style to focus the map.</p>
+      <div class="tag-chips" id="tag-chips"></div>
+    </div>
+    <div class="map-wrap scroll-reveal scroll-delay-1" style="margin-bottom:0;">
       <div id="hero-map" class="hero-map"></div>
       <button type="button" class="locate-btn" id="hero-locate-btn" title="Go to my current location" aria-label="Go to my current location">
         <svg data-lucide="locate-fixed"></svg>
       </button>
     </div>
   </div>
-</header>
+</section>
 
-<main class="container section">
-  <div class="section-head">
-    <h2 id="results-heading">All trips</h2>
+<!-- Browse real community trips -->
+<main class="container section" id="explore-trips">
+  <div class="section-head scroll-reveal">
+    <div>
+      <div class="eyebrow">Community Routes</div>
+      <h2 id="results-heading" style="margin-bottom:0;">All trips</h2>
+    </div>
+    <a href="create-trip.html" class="btn btn-primary btn-sm"><svg data-lucide="plus"></svg>Plan your trip</a>
   </div>
   <div id="trip-grid" class="trip-grid reveal-stagger">
     <div class="loading-state"><span class="spinner"></span>Loading trips…</div>
   </div>
 </main>
 
+<!-- Editorial 3-step story strip -->
+<section class="steps-band">
+  <div class="container">
+    <div class="scroll-reveal">
+      <div class="eyebrow">Built for the Road</div>
+      <h2>From first idea to final turn.</h2>
+    </div>
+    <div class="steps-grid">
+      <div class="story-step scroll-reveal">
+        <div class="story-step-num">01 / PICK</div>
+        <h3>Drop A &amp; B anywhere</h3>
+        <p>Start from your live GPS dot or search any city on Earth. Drag green and red pins to fine-tune your exact pickup and drop points.</p>
+      </div>
+      <div class="story-step scroll-reveal scroll-delay-1">
+        <div class="story-step-num">02 / PLAN</div>
+        <h3>Add stops, photos &amp; budget</h3>
+        <p>Build a visual stop gallery, drag to reorder your itinerary, discover nearby hotels and fuel stations, and estimate total trip fuel cost.</p>
+      </div>
+      <div class="story-step scroll-reveal scroll-delay-2">
+        <div class="story-step-num">03 / DRIVE</div>
+        <h3>Navigate live with voice</h3>
+        <p>Tap Start to rotate the map in your travel direction with spoken turn prompts, live re-routing, and optional real-time traffic flow.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Atmospheric closing CTA -->
+<section class="cta-band">
+  <div class="container scroll-reveal">
+    <h2>Your next highway starts here.</h2>
+    <p>Map a weekend escape or a cross-country expedition in minutes — free and open to every traveler.</p>
+    <a href="create-trip.html" class="btn btn-primary">Create a trip <svg data-lucide="arrow-right"></svg></a>
+  </div>
+</section>
+
 <footer class="site-footer">
-  <div class="container">Waypoint — a road trip sharing platform. &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></div>
+  <div class="container footer-row">
+    <span class="footer-brand">Waypoint</span>
+    <span>Road trip planning &amp; sharing platform. Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></span>
+  </div>
 </footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.js"></script>
+<script src="js/config.js"></script>
 <script src="js/api.js"></script>
-<script src="js/theme.js"></script>
 <script src="js/nav.js"></script>
 <script src="js/browse.js"></script>
 </body>

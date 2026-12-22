@@ -1,4 +1,4 @@
-/* Renders the login/logout area of the navbar. Runs on every page. */
+/* Shared navbar auth state, HTML-escape helpers, and smooth scroll-flow motion. */
 function renderNavAuth() {
   const el = document.getElementById("nav-auth");
   if (!el) return;
@@ -40,70 +40,60 @@ function showAlert(el, message, type = "error") {
   el.style.display = "block";
 }
 
-/** Injects a subtle, page-specific animated travel-atlas background layer. */
-function injectPageBackground() {
-  if (document.querySelector(".bg-scene")) return;
-  const page = document.body.dataset.page || "browse";
-  const bg = document.createElement("div");
-  bg.className = `bg-scene bg-${page}`;
-  bg.setAttribute("aria-hidden", "true");
-
-  if (page === "browse") {
-    // Topographic contour rings + warm drifting atlas glow
-    bg.innerHTML = `
-      <span class="bg-orb bg-orb-a"></span>
-      <span class="bg-orb bg-orb-b"></span>
-      <svg class="bg-topo" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice">
-        <path d="M-80 180 C 180 60, 420 260, 720 140 S 1060 220, 1280 90" />
-        <path d="M-80 280 C 200 150, 460 360, 760 230 S 1090 310, 1280 185" />
-        <path d="M-80 390 C 220 250, 490 460, 790 330 S 1110 410, 1280 290" />
-        <path d="M-80 510 C 240 370, 520 560, 820 440 S 1120 510, 1280 410" />
-        <path d="M-80 620 C 260 490, 540 660, 860 550 S 1140 610, 1280 530" />
-      </svg>`;
-  } else if (page === "create") {
-    // Faint planning grid + animated dashed route curving across the canvas
-    bg.innerHTML = `
-      <span class="bg-orb bg-orb-a"></span>
-      <svg class="bg-route-sketch" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice">
-        <path class="route-dash" d="M-40 620 C 200 500, 320 200, 590 300 S 940 520, 1240 160" />
-        <circle class="route-pulse" cx="320" cy="330" r="6" />
-        <circle class="route-pulse delay-1" cx="760" cy="380" r="6" />
-      </svg>`;
-  } else if (page === "detail") {
-    // Calm atmospheric wash + slowly turning minimalist compass rose watermark
-    bg.innerHTML = `
-      <span class="bg-orb bg-orb-a"></span>
-      <span class="bg-orb bg-orb-b"></span>
-      <svg class="bg-compass" viewBox="0 0 200 200">
-        <circle cx="100" cy="100" r="88" />
-        <circle cx="100" cy="100" r="64" stroke-dasharray="4 6" />
-        <polygon points="100,16 112,100 100,184 88,100" />
-        <polygon points="16,100 100,88 184,100 100,112" />
-      </svg>`;
-  } else if (page === "my-trips") {
-    // Soft diagonal journal wash + gently floating waypoint dots
-    bg.innerHTML = `
-      <span class="bg-orb bg-orb-a"></span>
-      <span class="bg-orb bg-orb-b"></span>
-      <span class="bg-float-pin p1"></span>
-      <span class="bg-float-pin p2"></span>
-      <span class="bg-float-pin p3"></span>
-      <span class="bg-float-pin p4"></span>`;
-  } else if (page === "auth") {
-    // Calm horizon glow + subtle moving road center-line along the bottom
-    bg.innerHTML = `
-      <span class="bg-orb bg-orb-center"></span>
-      <div class="bg-road-strip"><span class="bg-road-dashes"></span></div>`;
-  } else if (page === "diagnostics") {
-    // Subtle radar pulse grid
-    bg.innerHTML = `<span class="bg-radar"></span>`;
+/** Smooth scroll-reveal animations using IntersectionObserver (GPU-friendly). */
+function initScrollReveal() {
+  const nodes = document.querySelectorAll(".scroll-reveal");
+  if (!nodes.length) return;
+  if (!("IntersectionObserver" in window)) {
+    nodes.forEach((n) => n.classList.add("visible"));
+    return;
   }
+  const obs = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("visible");
+          obs.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0.14, rootMargin: "0px 0px -40px 0px" }
+  );
+  nodes.forEach((n) => obs.observe(n));
+}
 
-  document.body.prepend(bg);
+/** Transitions transparent hero navbar to frosted stone bar + subtle hero parallax on scroll. */
+function initHeroScrollEffects() {
+  const navbar = document.querySelector(".navbar");
+  const heroMedia = document.querySelector(".hero-bg-media");
+  const hasHeroNav = document.body.classList.contains("has-hero-nav");
+  if (!hasHeroNav && !heroMedia) return;
+
+  const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let ticking = false;
+
+  const onScroll = () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      const y = window.scrollY || 0;
+      if (hasHeroNav && navbar) {
+        navbar.classList.toggle("scrolled", y > 48);
+      }
+      if (heroMedia && !prefersReduced && y < window.innerHeight * 1.2) {
+        heroMedia.style.transform = `translate3d(0, ${y * 0.18}px, 0) scale(1.04)`;
+      }
+      ticking = false;
+    });
+  };
+
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  injectPageBackground();
   renderNavAuth();
-  if (window.lucide) lucide.createIcons(); // paints any static data-lucide icons already in the HTML
+  initScrollReveal();
+  initHeroScrollEffects();
+  if (window.lucide) lucide.createIcons();
 });

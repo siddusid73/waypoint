@@ -1,13 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>(function(){var t=localStorage.getItem('waypoint_theme')||'explorer';document.documentElement.setAttribute('data-theme',t);})();</script>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>My trips — Waypoint</title>
 <link rel="stylesheet" href="css/style.css" />
 </head>
-<body data-page="my-trips">
+<body>
 
 <nav class="navbar">
   <div class="container">
@@ -16,32 +15,38 @@
       Waypoint
     </a>
     <div class="nav-links">
-      <a href="index.html"><svg data-lucide="compass"></svg>Browse</a>
-      <a href="create-trip.html"><svg data-lucide="route"></svg>Create a trip</a>
+      <a href="index.html">Explore</a>
+      <a href="create-trip.html">Plan a Trip</a>
     </div>
-    <div style="display:flex; align-items:center; gap:14px;">
-      <div id="theme-switcher-slot"></div>
-      <div id="nav-auth"></div>
-    </div>
+    <div id="nav-auth"></div>
   </div>
 </nav>
 
-<main class="container section">
-  <div class="section-head">
-    <h1>My trips</h1>
+<section class="page-banner">
+  <div class="container section-head" style="margin-bottom:0;">
+    <div>
+      <div class="eyebrow">Personal Library</div>
+      <h1 style="margin:0;">My trips</h1>
+    </div>
     <a href="create-trip.html" class="btn btn-primary"><svg data-lucide="plus"></svg>New trip</a>
   </div>
+</section>
+
+<main class="container section">
   <div id="guard" style="display:none;" class="empty-state">You need to <a href="login.html">log in</a> to see your trips.</div>
   <div id="trip-grid" class="trip-grid reveal-stagger"></div>
 </main>
 
 <footer class="site-footer">
-  <div class="container">Waypoint — a road trip sharing platform.</div>
+  <div class="container footer-row">
+    <span class="footer-brand">Waypoint</span>
+    <span>Road trip planning &amp; sharing platform.</span>
+  </div>
 </footer>
 
 <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.js"></script>
+<script src="js/config.js"></script>
 <script src="js/api.js"></script>
-<script src="js/theme.js"></script>
 <script src="js/nav.js"></script>
 <script>
 function cardHtml(trip) {

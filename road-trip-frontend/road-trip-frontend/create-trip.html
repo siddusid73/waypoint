@@ -1,14 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>(function(){var t=localStorage.getItem('waypoint_theme')||'explorer';document.documentElement.setAttribute('data-theme',t);})();</script>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Create a trip — Waypoint</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <link rel="stylesheet" href="css/style.css" />
 </head>
-<body data-page="create">
+<body>
 
 <nav class="navbar">
   <div class="container">
@@ -17,13 +16,10 @@
       Waypoint
     </a>
     <div class="nav-links">
-      <a href="index.html"><svg data-lucide="compass"></svg>Browse</a>
-      <a href="create-trip.html" class="active"><svg data-lucide="route"></svg>Create a trip</a>
+      <a href="index.html">Explore</a>
+      <a href="create-trip.html" class="active">Plan a Trip</a>
     </div>
-    <div style="display:flex; align-items:center; gap:14px;">
-      <div id="theme-switcher-slot"></div>
-      <div id="nav-auth"></div>
-    </div>
+    <div id="nav-auth"></div>
   </div>
 </nav>
 
@@ -165,14 +161,16 @@
 </main>
 
 <footer class="site-footer">
-  <div class="container">Waypoint — a road trip sharing platform. &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></div>
+  <div class="container footer-row">
+    <span class="footer-brand">Waypoint</span>
+    <span>Road trip planning &amp; sharing platform. Map data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></span>
+  </div>
 </footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.js"></script>
 <script src="js/config.js"></script>
 <script src="js/api.js"></script>
-<script src="js/theme.js"></script>
 <script src="js/nav.js"></script>
 <script src="js/routing.js"></script>
 <script src="js/geocode.js"></script>
