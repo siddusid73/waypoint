@@ -7,7 +7,7 @@
 
 <p><em>Into the Open Road</em> — Full-Stack Road Trip Planning, Discovery &amp; Navigation</p>
 
-[![Live App](https://img.shields.io/badge/Live%20App-siddusid73--waypoint.vercel.app-e3a256?style=for-the-badge&logo=vercel&logoColor=0b0e0c)](https://waypoint-trips73.vercel.app/)
+[![Live App](https://img.shields.io/badge/Live%20App-waypoint--trips73.vercel.app-e3a256?style=for-the-badge&logo=vercel&logoColor=0b0e0c)](https://waypoint-trips73.vercel.app/)
 
 <p>
   <img src="https://img.shields.io/badge/Java-17-ED8B00?style=flat-square&logo=openjdk&logoColor=white" alt="Java 17" />
