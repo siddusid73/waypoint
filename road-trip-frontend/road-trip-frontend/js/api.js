@@ -2,8 +2,7 @@
    API — one place that knows how to talk to the Spring Boot backend.
    Change API_BASE if your backend runs on a different port.
    ========================================================================== */
-const API_BASE = "http://localhost:8080/api";
-
+const API_BASE = "https://waypoint-backend-kihr.onrender.com/api";
 /**
  * Wrapper around fetch() that:
  *  - prefixes the API base URL
