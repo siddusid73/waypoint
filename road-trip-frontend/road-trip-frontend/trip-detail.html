@@ -97,7 +97,38 @@
         <h2>Description</h2>
         <p id="trip-description"></p>
 
-        <h2>Stops</h2>
+        <div class="stops-header-bar">
+          <h2 style="margin:0;">Stops</h2>
+          <button type="button" class="icon-btn stop-add-btn" id="toggle-add-stop-btn" style="display:none;" title="Add a stop" aria-label="Add a stop">
+            <svg data-lucide="plus"></svg>
+          </button>
+        </div>
+        <div class="quick-add-stop" id="quick-add-stop" style="display:none;">
+          <div class="field autocomplete-wrap" style="margin-bottom:10px;">
+            <label for="quick-stop-search">Search place (or click the map)</label>
+            <input type="text" id="quick-stop-search" placeholder="e.g. Jaipur, Jodhpur… (Enter for OpenStreetMap)" autocomplete="off" />
+            <div class="autocomplete-list" id="quick-stop-search-list"></div>
+          </div>
+          <div class="field field-row" style="margin-bottom:10px;">
+            <div>
+              <label for="quick-stop-name">Stop name</label>
+              <input type="text" id="quick-stop-name" placeholder="e.g. Hawa Mahal" />
+            </div>
+            <div>
+              <label for="quick-stop-day">Day</label>
+              <input type="number" id="quick-stop-day" min="1" />
+            </div>
+          </div>
+          <div class="field" style="margin-bottom:10px;">
+            <label for="quick-stop-desc">Notes (optional)</label>
+            <input type="text" id="quick-stop-desc" placeholder="Why stop here?" />
+          </div>
+          <p class="field-hint" id="quick-stop-coords" style="margin:0 0 10px;">No location selected yet — search above or click on the map.</p>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn btn-primary btn-sm" id="quick-stop-save-btn" disabled>Add stop</button>
+            <button type="button" class="btn btn-text btn-sm" id="quick-stop-cancel-btn">Cancel</button>
+          </div>
+        </div>
         <ul class="stop-list" id="stop-list"></ul>
 
         <div class="comments-section">
@@ -125,6 +156,7 @@
 <script src="js/theme.js"></script>
 <script src="js/nav.js"></script>
 <script src="js/routing.js"></script>
+<script src="js/geocode.js"></script>
 <script src="js/places.js"></script>
 <script src="js/trip-detail.js"></script>
 </body>

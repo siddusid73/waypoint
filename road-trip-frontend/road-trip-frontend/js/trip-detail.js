@@ -17,6 +17,9 @@ let autoFollowUser = true;
 let fullRouteBounds = null;
 let routeCoords = [];
 let currentHeading = 0;
+let quickAddOpen = false;
+let quickPendingLatLng = null;
+let quickPendingMarker = null;
 
 function getTripIdFromUrl() {
   return new URLSearchParams(window.location.search).get("id");
@@ -412,6 +415,133 @@ function setupLiveTrackingButton() {
   });
 }
 
+/* --------------------------------------------------------- QUICK ADD STOP (+) */
+
+function setQuickPendingPoint(latlng) {
+  quickPendingLatLng = latlng;
+  if (quickPendingMarker) {
+    quickPendingMarker.setLatLng(latlng);
+  } else {
+    quickPendingMarker = L.marker(latlng, { opacity: 0.9, draggable: true }).addTo(detailMap);
+    quickPendingMarker.on("dragend", async () => {
+      const moved = quickPendingMarker.getLatLng();
+      quickPendingLatLng = moved;
+      document.getElementById("quick-stop-coords").textContent =
+        `Selected: ${moved.lat.toFixed(4)}, ${moved.lng.toFixed(4)}`;
+      if (typeof reverseGeocode === "function") {
+        const label = await reverseGeocode(moved.lat, moved.lng);
+        document.getElementById("quick-stop-name").value = label.split(",")[0];
+      }
+    });
+  }
+  document.getElementById("quick-stop-coords").textContent =
+    `Selected: ${latlng.lat.toFixed(4)}, ${latlng.lng.toFixed(4)}`;
+  document.getElementById("quick-stop-save-btn").disabled = false;
+}
+
+function closeQuickAddStop() {
+  quickAddOpen = false;
+  quickPendingLatLng = null;
+  if (quickPendingMarker && detailMap) {
+    detailMap.removeLayer(quickPendingMarker);
+    quickPendingMarker = null;
+  }
+  document.getElementById("quick-add-stop").style.display = "none";
+  document.getElementById("quick-stop-search").value = "";
+  document.getElementById("quick-stop-name").value = "";
+  document.getElementById("quick-stop-day").value = "";
+  document.getElementById("quick-stop-desc").value = "";
+  document.getElementById("quick-stop-coords").textContent =
+    "No location selected yet — search above or click on the map.";
+  document.getElementById("quick-stop-save-btn").disabled = true;
+}
+
+function setupQuickAddStop() {
+  const user = getUser();
+  const isOwner = user && currentTrip && user.userId === currentTrip.ownerId;
+  const toggleBtn = document.getElementById("toggle-add-stop-btn");
+  const panel = document.getElementById("quick-add-stop");
+  if (!isOwner || !toggleBtn || !panel) return;
+
+  toggleBtn.style.display = "inline-flex";
+  if (window.lucide) lucide.createIcons();
+
+  toggleBtn.addEventListener("click", () => {
+    if (quickAddOpen) closeQuickAddStop();
+    else {
+      quickAddOpen = true;
+      panel.style.display = "block";
+      document.getElementById("quick-stop-search").focus();
+    }
+  });
+
+  document.getElementById("quick-stop-cancel-btn").addEventListener("click", closeQuickAddStop);
+
+  // Clicking on the map while the quick-add panel is open drops a draggable pin
+  detailMap.on("click", async (e) => {
+    if (!quickAddOpen || isNavigating) return;
+    setQuickPendingPoint(e.latlng);
+    if (typeof reverseGeocode === "function") {
+      const label = await reverseGeocode(e.latlng.lat, e.latlng.lng);
+      const nameInput = document.getElementById("quick-stop-name");
+      if (!nameInput.value.trim()) nameInput.value = label.split(",")[0];
+    }
+  });
+
+  // Search box autocomplete (with Nominatim fallback on click/Enter)
+  if (typeof attachGeocodeAutocomplete === "function") {
+    attachGeocodeAutocomplete(
+      document.getElementById("quick-stop-search"),
+      document.getElementById("quick-stop-search-list"),
+      (result) => {
+        const latlng = L.latLng(result.lat, result.lon);
+        detailMap.flyTo(latlng, 13, { duration: 0.6 });
+        setQuickPendingPoint(latlng);
+        const nameInput = document.getElementById("quick-stop-name");
+        if (!nameInput.value.trim()) nameInput.value = result.displayName.split(",")[0];
+        document.getElementById("quick-stop-search").value = result.displayName;
+      }
+    );
+  }
+
+  document.getElementById("quick-stop-save-btn").addEventListener("click", async (e) => {
+    const name = document.getElementById("quick-stop-name").value.trim();
+    if (!name) { alert("Give this stop a name first."); return; }
+    if (!quickPendingLatLng) { alert("Search a place or click on the map first."); return; }
+
+    const saveBtn = e.currentTarget;
+    saveBtn.disabled = true;
+    saveBtn.textContent = "Saving…";
+
+    const payload = {
+      name,
+      latitude: quickPendingLatLng.lat,
+      longitude: quickPendingLatLng.lng,
+      description: document.getElementById("quick-stop-desc").value.trim(),
+      stopOrder: currentTrip.stops.length + 1,
+      dayNumber: document.getElementById("quick-stop-day").value
+        ? Number(document.getElementById("quick-stop-day").value)
+        : null,
+    };
+
+    try {
+      const saved = await Api.addStop(currentTrip.id, payload);
+      currentTrip.stops.push(saved);
+      document.getElementById("stat-stops").textContent = currentTrip.stops.length;
+      renderStops(currentTrip.stops);
+      await drawTripRoute(currentTrip.stops);
+      document.querySelector(".nearby-panel").style.display = "block";
+      if (!document.getElementById("nearby-category-bar").children.length) renderNearbyCategoryBar();
+      closeQuickAddStop();
+    } catch (err) {
+      alert(err.message);
+      saveBtn.disabled = false;
+    } finally {
+      saveBtn.textContent = "Add stop";
+    }
+  });
+}
+
 /* ---------------------------------------------------------------- NEARBY PLACES */
 
 function renderNearbyCategoryBar() {
@@ -673,6 +803,7 @@ async function loadTrip() {
 
     await renderMap(trip.stops);
     setupLiveTrackingButton();
+    setupQuickAddStop();
     renderStops(trip.stops);
     renderCommentForm(trip.id);
     renderComments(trip.id);

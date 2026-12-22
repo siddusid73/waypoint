@@ -807,6 +807,22 @@ html[data-theme="midnight"] .alert-success { background: #1e3128; border-color: 
 .detail-tags { margin-top: 10px; }
 .stop-delete-btn { align-self: center; flex-shrink: 0; }
 .stop-delete-btn:hover { border-color: var(--danger); color: var(--danger); }
+
+.stops-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.stop-add-btn:hover { border-color: var(--pine); color: var(--pine); }
+.quick-add-stop {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px;
+  margin-bottom: 14px;
+}
 .turns-panel { margin-top: 24px; }
 .turns-header {
   display: flex;
