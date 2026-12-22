@@ -1049,6 +1049,8 @@ input:focus, textarea:focus, select:focus {
 .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--paper-solid); color: var(--ink); }
 .leaflet-container { background: #141916 !important; font-family: var(--font-body); }
 .leaflet-control-zoom a { background: #141916 !important; color: var(--ink) !important; border-color: var(--line-strong) !important; }
+.leaflet-control-attribution { background: rgba(11, 14, 12, 0.72) !important; color: rgba(246, 242, 230, 0.8) !important; font-size: 0.68rem !important; border-radius: 0 6px 0 0; }
+.leaflet-control-attribution a { color: var(--amber) !important; }
 .category-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
 .category-chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line-strong); background: rgba(244,239,230,0.04); color: var(--ink-soft); border-radius: 999px; padding: 8px 14px; font-size: 0.82rem; font-weight: 600; cursor: pointer; font-family: var(--font-body); transition: all 0.2s ease; }
 .category-chip svg { width: 15px; height: 15px; }

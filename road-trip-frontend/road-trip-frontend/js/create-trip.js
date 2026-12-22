@@ -24,7 +24,8 @@ let activePlanEndImage = null;
 let activePlanTitle = null;
 
 const addedStops = [];
-const OSM_TILE_URL = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
+const OSM_TILE_URL = "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
+const MAP_ATTRIBUTION = "&copy; OpenStreetMap contributors &copy; CARTO";
 
 function showStep(n) {
   document.querySelectorAll(".step-panel").forEach((p) => p.classList.remove("active"));
@@ -242,13 +243,15 @@ async function updateStep1RoutePreview() {
 
 function initRoutePickerMap(autoCenterOnUser = true) {
   routePickerMap = L.map("route-picker-map", {
-    attributionControl: false,
+    attributionControl: true,
     minZoom: 2,
     maxBounds: [[-85, -180], [85, 180]],
     maxBoundsViscosity: 1.0,
   }).setView([20.59, 78.96], 4);
+  routePickerMap.attributionControl.setPrefix(false);
+  routePickerMap.attributionControl.setPosition("bottomleft");
 
-  L.tileLayer(OSM_TILE_URL, { attribution: "&copy; OpenStreetMap contributors" }).addTo(routePickerMap);
+  L.tileLayer(OSM_TILE_URL, { attribution: MAP_ATTRIBUTION, subdomains: "abcd", maxZoom: 20 }).addTo(routePickerMap);
   step1RouteLayer = L.layerGroup().addTo(routePickerMap);
 
   if (autoCenterOnUser) {
@@ -268,12 +271,14 @@ function initRoutePickerMap(autoCenterOnUser = true) {
 
 function initStopMap(autoCenterOnUser = true) {
   stopMap = L.map("stop-map", {
-    attributionControl: false,
+    attributionControl: true,
     minZoom: 2,
     maxBounds: [[-85, -180], [85, 180]],
     maxBoundsViscosity: 1.0,
   }).setView([20.59, 78.96], 4);
-  L.tileLayer(OSM_TILE_URL, { attribution: "&copy; OpenStreetMap contributors" }).addTo(stopMap);
+  stopMap.attributionControl.setPrefix(false);
+  stopMap.attributionControl.setPosition("bottomleft");
+  L.tileLayer(OSM_TILE_URL, { attribution: MAP_ATTRIBUTION, subdomains: "abcd", maxZoom: 20 }).addTo(stopMap);
   stopMarkersLayer = L.layerGroup().addTo(stopMap);
 
   if (autoCenterOnUser) {

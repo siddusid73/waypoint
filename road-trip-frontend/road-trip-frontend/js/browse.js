@@ -15,17 +15,20 @@ let catalogFilmOnly = false;
 let catalogShown = 12;
 let catalogRenderToken = 0;
 
-const OSM_TILE_URL = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
+const OSM_TILE_URL = "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
+const MAP_ATTRIBUTION = "&copy; OpenStreetMap contributors &copy; CARTO";
 
 function initHeroMap() {
   heroMap = L.map("hero-map", {
     scrollWheelZoom: false,
-    attributionControl: false,
+    attributionControl: true,
     minZoom: 2,
     maxBounds: [[-85, -180], [85, 180]],
     maxBoundsViscosity: 1.0,
   }).setView([20, 78], 4);
-  L.tileLayer(OSM_TILE_URL, { attribution: "&copy; OpenStreetMap contributors", maxZoom: 18 }).addTo(heroMap);
+  heroMap.attributionControl.setPrefix(false);
+  heroMap.attributionControl.setPosition("bottomleft");
+  L.tileLayer(OSM_TILE_URL, { attribution: MAP_ATTRIBUTION, subdomains: "abcd", maxZoom: 20 }).addTo(heroMap);
   heroMarkerLayer = L.layerGroup().addTo(heroMap);
   locateUserOnHeroMap(true, false);
 }
