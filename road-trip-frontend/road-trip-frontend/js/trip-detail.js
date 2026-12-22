@@ -43,9 +43,13 @@ async function drawTripRoute(stops) {
   if (!stops.length) return;
 
   stops.forEach((stop, i) => {
+    const firstPhoto = (stop.photos && stop.photos[0] && stop.photos[0].url) || (stop.photoUrls && stop.photoUrls[0]);
+    const photoHtml = firstPhoto
+      ? `<img src="${escapeHtml(firstPhoto)}" alt="${escapeHtml(stop.name)}" style="width:180px;height:100px;object-fit:cover;border-radius:6px;display:block;margin-bottom:6px;" onerror="this.remove()" />`
+      : "";
     L.marker([stop.latitude, stop.longitude])
       .addTo(stopPinsLayer)
-      .bindPopup(`<strong>${i + 1}. ${escapeHtml(stop.name)}</strong>`);
+      .bindPopup(`<div style="min-width:150px;">${photoHtml}<strong style="color:#f4efe6;">${i + 1}. ${escapeHtml(stop.name)}</strong></div>`);
   });
 
   const straightLatLngs = stops.map((s) => [s.latitude, s.longitude]);

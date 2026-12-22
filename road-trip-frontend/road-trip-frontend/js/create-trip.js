@@ -19,6 +19,8 @@ let startPoint = null;    // { lat, lng, label }
 let endPoint = null;      // { lat, lng, label }
 let startMarker = null;
 let endMarker = null;
+let activePlanImage = null;
+let activePlanTitle = null;
 
 const addedStops = [];
 const OSM_TILE_URL = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
@@ -126,21 +128,35 @@ function clearStartOrEnd(mode) {
   updateStep1RoutePreview();
 }
 
-async function setStartOrEnd(mode, latlng, knownLabel = null, autoZoom = false) {
+function buildPinPopupHtml(badge, label, imgUrl) {
+  const img = imgUrl
+    ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(label)}" style="width:190px;height:105px;object-fit:cover;border-radius:6px;display:block;margin-bottom:8px;" onerror="this.remove()" />`
+    : "";
+  return `<div style="min-width:170px;">
+    ${img}
+    <div style="font-size:0.68rem;text-transform:uppercase;letter-spacing:0.08em;color:#d98a4e;font-weight:700;margin-bottom:2px;">${escapeHtml(badge)}</div>
+    <strong style="font-size:0.92rem;color:#f4efe6;display:block;line-height:1.3;">${escapeHtml(label)}</strong>
+  </div>`;
+}
+
+async function setStartOrEnd(mode, latlng, knownLabel = null, autoZoom = false, popupImg = null) {
   const label = knownLabel || (await reverseGeocode(latlng.lat, latlng.lng));
+  const imgToUse = popupImg || activePlanImage;
+  const popupHtml = buildPinPopupHtml(mode === "start" ? "Start (Pickup)" : "End (Drop)", label, imgToUse);
 
   if (mode === "start") {
     startPoint = { lat: latlng.lat, lng: latlng.lng, label };
     document.getElementById("start-location").value = label;
     if (startMarker) {
       startMarker.setLatLng(latlng);
+      startMarker.setPopupContent(popupHtml);
     } else {
       startMarker = L.marker(latlng, { icon: makePinIcon("start"), draggable: true })
         .addTo(routePickerMap)
-        .bindPopup("Start (Pickup)");
+        .bindPopup(popupHtml);
       startMarker.on("dragend", async () => {
         const moved = startMarker.getLatLng();
-        await setStartOrEnd("start", moved, null, false);
+        await setStartOrEnd("start", moved, null, false, activePlanImage);
       });
     }
   } else {
@@ -148,13 +164,14 @@ async function setStartOrEnd(mode, latlng, knownLabel = null, autoZoom = false) 
     document.getElementById("end-location").value = label;
     if (endMarker) {
       endMarker.setLatLng(latlng);
+      endMarker.setPopupContent(popupHtml);
     } else {
       endMarker = L.marker(latlng, { icon: makePinIcon("end"), draggable: true })
         .addTo(routePickerMap)
-        .bindPopup("End (Drop)");
+        .bindPopup(popupHtml);
       endMarker.on("dragend", async () => {
         const moved = endMarker.getLatLng();
-        await setStartOrEnd("end", moved, null, false);
+        await setStartOrEnd("end", moved, null, false, activePlanImage);
       });
     }
   }
@@ -198,18 +215,20 @@ async function updateStep1RoutePreview() {
   }
 }
 
-function initRoutePickerMap() {
+function initRoutePickerMap(autoCenterOnUser = true) {
   routePickerMap = L.map("route-picker-map", {
     attributionControl: false,
     minZoom: 2,
     maxBounds: [[-85, -180], [85, 180]],
     maxBoundsViscosity: 1.0,
-  }).setView([20.59, 78.96], 5);
+  }).setView([20.59, 78.96], 4);
 
   L.tileLayer(OSM_TILE_URL, { attribution: "&copy; OpenStreetMap contributors" }).addTo(routePickerMap);
   step1RouteLayer = L.layerGroup().addTo(routePickerMap);
 
-  centerMapOnUser(routePickerMap, 13, true);
+  if (autoCenterOnUser) {
+    centerMapOnUser(routePickerMap, 13, true);
+  }
 
   routePickerMap.on("click", async (e) => {
     await setStartOrEnd(pickerMode, e.latlng, null, false);
@@ -222,17 +241,19 @@ function initRoutePickerMap() {
 
 /* ----------------------------------------------------------- STEP 2: STOPS MAP */
 
-function initStopMap() {
+function initStopMap(autoCenterOnUser = true) {
   stopMap = L.map("stop-map", {
     attributionControl: false,
     minZoom: 2,
     maxBounds: [[-85, -180], [85, 180]],
     maxBoundsViscosity: 1.0,
-  }).setView([20.59, 78.96], 5);
+  }).setView([20.59, 78.96], 4);
   L.tileLayer(OSM_TILE_URL, { attribution: "&copy; OpenStreetMap contributors" }).addTo(stopMap);
   stopMarkersLayer = L.layerGroup().addTo(stopMap);
 
-  centerMapOnUser(stopMap, 14, false);
+  if (autoCenterOnUser) {
+    centerMapOnUser(stopMap, 14, false);
+  }
 
   stopMap.on("click", (e) => placePendingMarker(e.latlng));
 
@@ -419,6 +440,10 @@ async function handleStep1Submit(e) {
           stopOrder: 1,
           dayNumber: 1,
         });
+        // Attach the curated plan's scenic photo so it immediately becomes the trip cover!
+        if (activePlanImage) {
+          try { await Api.addPhoto(s1.id, activePlanImage); } catch { /* non-fatal */ }
+        }
         addedStops.push(s1);
       }
       if (endPoint) {
@@ -492,6 +517,37 @@ async function prefillForEdit(tripId) {
   }
 }
 
+async function loadCuratedPlanOnMap(plan) {
+  const previewEl = document.getElementById("step1-route-preview");
+  previewEl.innerHTML = `<div class="route-info-badge"><span class="spinner"></span>Locating ${escapeHtml(plan.startLocation)} &amp; ${escapeHtml(plan.endLocation)} on map…</div>`;
+
+  const [startRes, endRes] = await Promise.all([
+    geocodePlaceOnce(plan.startLocation),
+    geocodePlaceOnce(plan.endLocation),
+  ]);
+
+  if (startRes) {
+    await setStartOrEnd("start", L.latLng(startRes.lat, startRes.lon), plan.startLocation, false, plan.image);
+  }
+  if (endRes) {
+    await setStartOrEnd("end", L.latLng(endRes.lat, endRes.lon), plan.endLocation, false, plan.image);
+  }
+
+  if (startRes && !endRes) {
+    routePickerMap.setView([startRes.lat, startRes.lon], 9);
+    if (startMarker) startMarker.openPopup();
+  } else if (!startRes && endRes) {
+    routePickerMap.setView([endRes.lat, endRes.lon], 9);
+    if (endMarker) endMarker.openPopup();
+  } else if (startRes && endRes) {
+    const group = L.featureGroup([startMarker, endMarker]);
+    routePickerMap.fitBounds(group.getBounds().pad(0.28));
+    if (startMarker) startMarker.openPopup();
+  } else {
+    previewEl.innerHTML = `<p class="field-hint">Couldn't auto-locate those places — click the map or press Enter in Start/End search.</p>`;
+  }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   if (!isLoggedIn()) {
     document.getElementById("guard").style.display = "block";
@@ -499,20 +555,26 @@ document.addEventListener("DOMContentLoaded", () => {
     return;
   }
 
-  initRoutePickerMap();
-  initStopMap();
+  const params = new URLSearchParams(window.location.search);
+  const editId = params.get("edit");
+  const planId = params.get("plan");
+  // When opening a curated plan or editing an existing trip, show THAT place — NOT the user's current GPS dot!
+  const shouldAutoLocateUser = !editId && !planId;
+
+  initRoutePickerMap(shouldAutoLocateUser);
+  initStopMap(shouldAutoLocateUser);
   initPlaceSearch();
   initLocationFieldAutocomplete("start-location", "start-location-list", "start");
   initLocationFieldAutocomplete("end-location", "end-location-list", "end");
   if (window.lucide) lucide.createIcons();
 
-  const editId = new URLSearchParams(window.location.search).get("edit");
-  const planId = new URLSearchParams(window.location.search).get("plan");
   if (editId) {
     prefillForEdit(editId);
   } else if (planId && window.WAYPOINT_CATALOG) {
     const plan = window.WAYPOINT_CATALOG.find((p) => String(p.id) === String(planId));
     if (plan) {
+      activePlanImage = plan.image || null;
+      activePlanTitle = plan.title || null;
       document.getElementById("title").value = plan.title;
       document.getElementById("description").value = plan.description;
       document.getElementById("start-location").value = plan.startLocation;
@@ -527,6 +589,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (quoteEl) quoteEl.textContent = `“${plan.description}”`;
       if (citeEl) citeEl.textContent = `${plan.region} · Best season: ${plan.season}${plan.filmRef ? " · " + plan.filmRef : ""}`;
       updateClearButtons();
+      loadCuratedPlanOnMap(plan);
     }
   }
 

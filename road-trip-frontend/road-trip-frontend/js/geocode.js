@@ -205,6 +205,31 @@ function attachGeocodeAutocomplete(inputEl, listEl, onSelect) {
 }
 
 /**
+ * Single-shot place lookup for pre-filling a curated plan on the map.
+ * Tries fast providers first, falls back to Nominatim (never per keystroke),
+ * and retries without "& ..." if a combined name returns no match.
+ */
+async function geocodePlaceOnce(query) {
+  if (!query || query.trim().length < 2) return null;
+  const candidates = [query.trim()];
+  if (query.includes("&")) {
+    candidates.push(query.split("&")[0].trim() + (query.includes(",") ? "," + query.split(",").slice(1).join(",") : ""));
+  }
+
+  for (const candidate of candidates) {
+    try {
+      const fast = await geocodeSearch(candidate, 1);
+      if (fast && fast.length) return fast[0];
+    } catch { /* fall back to Nominatim */ }
+    try {
+      const nom = await nominatimSearch(candidate, 1);
+      if (nom && nom.length) return nom[0];
+    } catch { /* try next candidate */ }
+  }
+  return null;
+}
+
+/**
  * Converts (lat, lon) into a readable place name.
  * Tries Photon first, then Nominatim (single click only, NOT autocomplete).
  * If both fail, falls back to formatted coordinates so the button always works.
