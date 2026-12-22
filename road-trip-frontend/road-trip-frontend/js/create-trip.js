@@ -480,6 +480,9 @@ async function handleStep1Submit(e) {
           stopOrder: addedStops.length + 1,
           dayNumber: payload.durationDays || null,
         });
+        if (activePlanEndImage && activePlanEndImage !== activePlanImage) {
+          try { await Api.addPhoto(s2.id, activePlanEndImage); } catch { /* non-fatal */ }
+        }
         addedStops.push(s2);
       }
       stopCount = addedStops.length;
@@ -546,16 +549,47 @@ async function loadCuratedPlanOnMap(plan) {
   const previewEl = document.getElementById("step1-route-preview");
   previewEl.innerHTML = `<div class="route-info-badge"><span class="spinner"></span>Locating ${escapeHtml(plan.startLocation)} &amp; ${escapeHtml(plan.endLocation)} on map…</div>`;
 
-  const [startRes, endRes] = await Promise.all([
+  // Resolve real coordinates + unique real photos for Start, End, and backdrop/aside in parallel!
+  const avoidUrls = new Set();
+  const [startRes, endRes, startPhoto, endPhoto, landmarkPhoto] = await Promise.all([
     geocodePlaceOnce(plan.startLocation),
     geocodePlaceOnce(plan.endLocation),
+    window.WaypointPhotos ? window.WaypointPhotos.resolvePlacePhoto(plan.startLocation) : null,
+    window.WaypointPhotos ? window.WaypointPhotos.resolvePlacePhoto(plan.endLocation) : null,
+    window.WaypointPhotos && plan.wikiTitle ? window.WaypointPhotos.resolvePlacePhoto(plan.wikiTitle) : null,
   ]);
 
+  if (startPhoto) {
+    activePlanImage = startPhoto;
+    avoidUrls.add(startPhoto);
+  }
+  if (endPhoto && !avoidUrls.has(endPhoto)) {
+    activePlanEndImage = endPhoto;
+    avoidUrls.add(endPhoto);
+  } else if (landmarkPhoto && !avoidUrls.has(landmarkPhoto)) {
+    activePlanEndImage = landmarkPhoto;
+    avoidUrls.add(landmarkPhoto);
+  }
+
+  // Pick a distinct photo for the full-page backdrop & right aside card when available
+  const asideImg =
+    (landmarkPhoto && landmarkPhoto !== activePlanImage && landmarkPhoto !== activePlanEndImage && landmarkPhoto) ||
+    activePlanEndImage ||
+    activePlanImage;
+  const backdrop = document.querySelector(".page-backdrop");
+  if (backdrop && (activePlanImage || landmarkPhoto)) {
+    const bgUrl = landmarkPhoto || activePlanImage;
+    backdrop.style.backgroundImage =
+      `linear-gradient(180deg, rgba(8, 13, 17, 0.72) 0%, rgba(8, 13, 17, 0.86) 45%, rgba(8, 13, 17, 0.96) 100%), url('${bgUrl}')`;
+  }
+  const imgEl = document.getElementById("aside-photo-img");
+  if (imgEl && asideImg) imgEl.src = asideImg;
+
   if (startRes) {
-    await setStartOrEnd("start", L.latLng(startRes.lat, startRes.lon), plan.startLocation, false, plan.image);
+    await setStartOrEnd("start", L.latLng(startRes.lat, startRes.lon), plan.startLocation, false, activePlanImage);
   }
   if (endRes) {
-    await setStartOrEnd("end", L.latLng(endRes.lat, endRes.lon), plan.endLocation, false, activePlanEndImage || plan.image);
+    await setStartOrEnd("end", L.latLng(endRes.lat, endRes.lon), plan.endLocation, false, activePlanEndImage || activePlanImage);
   }
 
   if (startRes && !endRes) {
@@ -596,9 +630,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const plan = window.WAYPOINT_CATALOG.find((p) => String(p.id) === String(planId));
     if (plan) {
       activePlanImage = plan.image || null;
-      activePlanEndImage = getDistinctCategoryPhoto(plan.category, activePlanImage);
+      activePlanEndImage = null;
       activePlanTitle = plan.title || null;
-      // Swap the full-page background uniquely to THIS plan's scenic image!
+      // Swap the full-page background uniquely if cached; loadCuratedPlanOnMap upgrades with real Start/End/Landmark photos
       const backdrop = document.querySelector(".page-backdrop");
       if (backdrop && plan.image) {
         backdrop.style.backgroundImage =
@@ -614,8 +648,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const imgEl = document.getElementById("aside-photo-img");
       const quoteEl = document.getElementById("aside-quote");
       const citeEl = document.getElementById("aside-cite");
-      // Right card shows a DIFFERENT destination photo than the Start pin & backdrop
-      if (imgEl) imgEl.src = activePlanEndImage || plan.image;
+      if (imgEl && plan.image) imgEl.src = plan.image;
       if (quoteEl) quoteEl.textContent = `“${plan.description}”`;
       if (citeEl) citeEl.textContent = `${plan.region} · Best season: ${plan.season}${plan.filmRef ? " · " + plan.filmRef : ""}`;
       updateClearButtons();

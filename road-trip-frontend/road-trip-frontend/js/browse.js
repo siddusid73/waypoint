@@ -13,6 +13,7 @@ let catalogRegion = "";
 let catalogQuery = "";
 let catalogFilmOnly = false;
 let catalogShown = 12;
+let catalogRenderToken = 0;
 
 const OSM_TILE_URL = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
 
@@ -102,12 +103,13 @@ function renderCatalog() {
     return;
   }
 
+  const token = ++catalogRenderToken;
   grid.innerHTML = visible
     .map(
       (p) => `
-      <article class="plan-card">
-        <div class="plan-img-wrap">
-          <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.title)}" loading="lazy" />
+      <article class="plan-card" data-plan-id="${p.id}">
+        <div class="plan-img-wrap${p.image ? "" : " is-loading"}">
+          <img${p.image ? ` src="${escapeHtml(p.image)}" class="is-ready"` : ""} alt="${escapeHtml(p.title)}" loading="lazy" />
           <span class="plan-cat-badge">${escapeHtml(p.categoryLabel)}</span>
           ${p.filmRef ? `<span class="plan-film-badge">${escapeHtml(p.filmRef)}</span>` : ""}
         </div>
@@ -126,6 +128,27 @@ function renderCatalog() {
       </article>`
     )
     .join("");
+
+  if (window.WaypointPhotos) {
+    window.WaypointPhotos.resolvePlanPhotos(visible, (planId, url) => {
+      if (token !== catalogRenderToken) return;
+      const wrap = grid.querySelector(`.plan-card[data-plan-id="${planId}"] .plan-img-wrap`);
+      if (!wrap) return;
+      const img = wrap.querySelector("img");
+      if (!img) return;
+      if (img.getAttribute("src") !== url) {
+        img.onload = () => {
+          img.classList.add("is-ready");
+          wrap.classList.remove("is-loading");
+        };
+        img.onerror = () => wrap.classList.remove("is-loading");
+        img.src = url;
+      } else {
+        img.classList.add("is-ready");
+        wrap.classList.remove("is-loading");
+      }
+    });
+  }
 
   moreBtn.style.display = catalogShown < list.length ? "inline-flex" : "none";
   moreBtn.textContent = "Show more";

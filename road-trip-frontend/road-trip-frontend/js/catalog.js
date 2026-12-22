@@ -7,55 +7,101 @@
    to save or customize any route in their account.
    ========================================================================== */
 (function () {
-  const PHOTO = {
-    mountain: [
-      "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=900&q=80",
-      "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?auto=format&fit=crop&w=900&q=80",
-      "https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=900&q=80",
-      "https://images.unsplash.com/photo-1454496522488-7a8e488e8606?auto=format&fit=crop&w=900&q=80",
-    ],
-    road: [
-      "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=900&q=80",
-      "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=80",
-      "https://images.unsplash.com/photo-1473448912268-2022ce9509d8?auto=format&fit=crop&w=900&q=80",
-      "https://images.unsplash.com/photo-1508739773434-c26b3d09e071?auto=format&fit=crop&w=900&q=80",
-    ],
-    ocean: [
-      "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=900&q=80",
-      "https://images.unsplash.com/photo-1505118380757-91f5f5632de0?auto=format&fit=crop&w=900&q=80",
-      "https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=900&q=80",
-      "https://images.unsplash.com/photo-1519046904884-53103b34b206?auto=format&fit=crop&w=900&q=80",
-    ],
-    desert: [
-      "https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=900&q=80",
-      "https://images.unsplash.com/photo-1473580044384-7ba9967e16a0?auto=format&fit=crop&w=900&q=80",
-      "https://images.unsplash.com/photo-1542401886-65d6c61db217?auto=format&fit=crop&w=900&q=80",
-      "https://images.unsplash.com/photo-1518684079-3c830dcef090?auto=format&fit=crop&w=900&q=80",
-    ],
-    wildlife: [
-      "https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=900&q=80",
-      "https://images.unsplash.com/photo-1547471080-7cc2caa01a7e?auto=format&fit=crop&w=900&q=80",
-      "https://images.unsplash.com/photo-1534177616072-ef7dc120449d?auto=format&fit=crop&w=900&q=80",
-      "https://images.unsplash.com/photo-1549366021-9f761d450615?auto=format&fit=crop&w=900&q=80",
-    ],
-    trek: [
-      "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=900&q=80",
-      "https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=900&q=80",
-      "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=900&q=80",
-      "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=900&q=80",
-    ],
-    snow: [
-      "https://images.unsplash.com/photo-1483347756197-71ef80e95f73?auto=format&fit=crop&w=900&q=80",
-      "https://images.unsplash.com/photo-1517299321609-52687d1bc55a?auto=format&fit=crop&w=900&q=80",
-      "https://images.unsplash.com/photo-1491002052546-bf38f186af56?auto=format&fit=crop&w=900&q=80",
-      "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=900&q=80",
-    ],
-    heritage: [
-      "https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=900&q=80",
-      "https://images.unsplash.com/photo-1548013146-72479768bada?auto=format&fit=crop&w=900&q=80",
-      "https://images.unsplash.com/photo-1499856871958-5b9627545d1a?auto=format&fit=crop&w=900&q=80",
-      "https://images.unsplash.com/photo-1523906834658-6e24ef2386f9?auto=format&fit=crop&w=900&q=80",
-    ],
+  // Exact Wikipedia article titles for iconic landmarks, film routes, and compound names
+  // so every single plan resolves to its OWN real-world photograph (zero recycled stock photos!).
+  const WIKI_OVERRIDES = {
+    // Cinema-inspired (10)
+    "Into the Wild: Alaska Highway": "Denali National Park and Preserve",
+    "Stampede Trail Edge Expedition": "Healy, Alaska",
+    "Walter Mitty Iceland Ring Road": "Seyðisfjörður",
+    "Wild: Pacific Crest Drive & Trail": "Crater Lake",
+    "ZNMD Coastal Spain Escape": "Costa Brava",
+    "Motorcycle Diaries Andes Run": "San Carlos de Bariloche",
+    "Tuscany Sun-Drenched Loop": "Val d'Orcia",
+    "Dil Chahta Hai Goa Drive": "Chapora Fort",
+    "Yeh Jawaani Manali Ridge": "Solang Valley",
+    "Karwaan Backwaters & Hills": "Kerala backwaters",
+
+    // Heritage (16) — every single one a real, unique landmark!
+    "Golden Triangle Heritage Drive": "Hawa Mahal",
+    "Udaipur to Mount Abu Hills": "Lake Pichola",
+    "Jodhpur to Kumbhalgarh Wall": "Kumbhalgarh",
+    "Hampi Boulders & Badami Caves": "Hampi",
+    "Khajuraho & Orchha Heritage": "Khajuraho Group of Monuments",
+    "Ajanta & Ellora Rock Caves": "Ajanta Caves",
+    "Mysuru to Belur Halebidu": "Mysore Palace",
+    "Varanasi to Bodh Gaya Path": "Varanasi",
+    "Yucatan Cenote & Maya Loop": "Chichen Itza",
+    "Romantic Road Bavaria": "Neuschwanstein Castle",
+    "Douro Valley Terraced Drive": "Douro Valley",
+    "Andalusia White Villages": "Ronda",
+    "Peloponnese Coast & Ruins": "Monemvasia",
+    "Japanese Alps & Shirakawa-go": "Historic Villages of Shirakawa-gō and Gokayama",
+    "Morocco Blue City & Rif": "Chefchaouen",
+
+    // India tricky compound names
+    "Rann of Kutch White Salt Run": "Rann of Kutch",
+    "Nubra Valley & Pangong Tso": "Pangong Tso",
+    "North Sikkim Gurudongmar": "Gurudongmar Lake",
+    "Shillong to Cherrapunji Falls": "Cherrapunji",
+    "Darjeeling to Pelling Tea Loop": "Kanchenjunga",
+    "Bhubaneswar Konark Sun Trail": "Konark Sun Temple",
+    "Rameswaram Pamban Sea Drive": "Pamban Bridge",
+    "Andaman Island Coastal Hop": "Radhanagar Beach",
+    "Gandikota Grand Canyon Drive": "Gandikota",
+    "Meghalaya Double-Decker Run": "Living root bridge",
+    "Manali to Leh High Pass": "Leh",
+    "Srinagar to Leh Silk Route": "Zoji La",
+    "Spiti Valley Cold Desert Loop": "Key Monastery",
+    "Zanskar Valley Expedition": "Zanskar",
+    "Kaziranga Rhino Highway": "Kaziranga National Park",
+    "Jim Corbett Tiger Trail": "Jim Corbett National Park",
+    "Ranthambore Royal Safari": "Ranthambore National Park",
+    "Sundarbans River & Forest Edge": "Sundarbans",
+    "Gir Asiatic Lion Trail": "Gir National Park",
+    "Valley of Flowers": "Valley of Flowers National Park",
+
+    // Iconic global landmarks
+    "Pacific Coast Highway Classic": "Bixby Creek Bridge",
+    "Route 66 Mother Road": "U.S. Route 66",
+    "Utah Mighty Five Desert Loop": "Arches National Park",
+    "Grand Canyon South Rim Drive": "Grand Canyon",
+    "Yellowstone & Grand Teton Wild": "Grand Teton National Park",
+    "Glacier Going-to-the-Sun Road": "Going-to-the-Sun Road",
+    "Banff to Jasper Icefields": "Lake Louise (Alberta)",
+    "Monument Valley Red Mesa Run": "Monument Valley",
+    "Overseas Highway Florida Keys": "Seven Mile Bridge",
+    "Amalfi Coast Cliff Drive": "Amalfi Coast",
+    "Dolomites Great Mountain Road": "Dolomites",
+    "Atlantic Ocean Road Norway": "Atlantic Ocean Road",
+    "Trollstigen & Geiranger Fjord": "Trollstigen",
+    "Lofoten Islands Arctic Drive": "Lofoten",
+    "Swiss Furka & Grimsel Passes": "Furka Pass",
+    "Wild Atlantic Way Ireland": "Cliffs of Moher",
+    "Plitvice to Dubrovnik Coast": "Plitvice Lakes National Park",
+    "Transfagarasan Sky Highway": "Transfăgărășan",
+    "Julian Alps & Lake Bled": "Lake Bled",
+    "Faroe Islands Mist Loop": "Múlafossur",
+    "Ha Giang Loop Karst Peaks": "Đồng Văn Karst Plateau Geopark",
+    "Hai Van Pass Ocean Drive": "Hải Vân Pass",
+    "Pamir Highway Roof of World": "Pamir Mountains",
+    "Jordan Desert & Sea Drive": "Wadi Rum",
+    "Kazakhstan Charyn Canyon": "Charyn Canyon",
+    "Georgia Kazbegi Sky Road": "Gergeti Trinity Church",
+    "Taiwan Taroko Gorge & Coast": "Taroko National Park",
+    "Namibia Dunes & Skeleton Coast": "Sossusvlei",
+    "Serengeti & Ngorongoro Safari": "Serengeti National Park",
+    "Madagascar Avenue of Baobabs": "Avenue of the Baobabs",
+    "Zimbabwe Victoria Falls Run": "Victoria Falls",
+    "Patagonia Carretera Austral": "Carretera Austral",
+    "Torres del Paine W Circuit": "Torres del Paine National Park",
+    "Salar de Uyuni Endless Mirror": "Salar de Uyuni",
+    "Sacred Valley to Machu Picchu": "Machu Picchu",
+    "Iguazu Rainforest Falls": "Iguazu Falls",
+    "Great Ocean Road Classic": "The Twelve Apostles (Victoria)",
+    "New Zealand South Island Loop": "Milford Sound",
+    "Red Centre Uluru Highway": "Uluru",
+    "Mount Cook & Lake Tekapo": "Lake Tekapo",
   };
 
   // [title, start, end, category, region, days, km, season, summary, filmRef?]
@@ -298,11 +344,224 @@
 
   const ALL_SEEDS = [...SEEDS, ...EXTRA_SEEDS];
 
+  /* --------------------------------------------------------------------------
+     Real-world unique photo resolver (Wikipedia / Wikimedia Commons, CORS, free)
+     Caches in localStorage so revisit/filtering is instant and zero-duplicate.
+     -------------------------------------------------------------------------- */
+  const CACHE_KEY = "wp_wiki_photos_v2";
+  let photoCache = {};
+  try {
+    photoCache = JSON.parse(localStorage.getItem(CACHE_KEY) || "{}") || {};
+  } catch {
+    photoCache = {};
+  }
+
+  function saveCache() {
+    try {
+      localStorage.setItem(CACHE_KEY, JSON.stringify(photoCache));
+    } catch { /* storage full or private mode */ }
+  }
+
+  function isGoodPhotoUrl(url) {
+    if (!url || typeof url !== "string") return false;
+    const low = url.toLowerCase();
+    if (/\.(svg|pdf|tif|tiff|gif|webm|ogg)(\?|$)/.test(low)) return false;
+    if (/(flag_of_|coat_of_arms|location_map|locator_map|_map\.|map_of_|emblem|logo|blank|silhouette|diagram)/.test(low)) return false;
+    return true;
+  }
+
+  function cleanPlaceName(raw) {
+    if (!raw) return "";
+    return String(raw)
+      .split("&")[0]
+      .split(",")[0]
+      .replace(/\(.*?\)/g, "")
+      .trim();
+  }
+
+  function normalizeTitleKey(t) {
+    return String(t || "").trim().toLowerCase().replace(/_/g, " ");
+  }
+
+  async function fetchWikiBatch(titles) {
+    const out = {};
+    const clean = [...new Set(titles.map((t) => String(t || "").trim()).filter(Boolean))];
+    for (let i = 0; i < clean.length; i += 40) {
+      const chunk = clean.slice(i, i + 40);
+      const url =
+        "https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*" +
+        "&prop=pageimages&piprop=thumbnail&pithumbsize=900&redirects=1" +
+        "&titles=" + encodeURIComponent(chunk.join("|"));
+      try {
+        const res = await fetch(url);
+        if (!res.ok) continue;
+        const data = await res.json();
+        const query = data && data.query;
+        if (!query || !query.pages) continue;
+
+        // Map normalized/redirected titles back to the requested title
+        const aliasMap = {};
+        (query.normalized || []).forEach((n) => {
+          aliasMap[normalizeTitleKey(n.to)] = normalizeTitleKey(n.from);
+        });
+        const redirectMap = {};
+        (query.redirects || []).forEach((r) => {
+          redirectMap[normalizeTitleKey(r.to)] = normalizeTitleKey(r.from);
+        });
+
+        Object.values(query.pages).forEach((page) => {
+          const thumb = page && page.thumbnail && page.thumbnail.source;
+          if (!isGoodPhotoUrl(thumb)) return;
+          const keys = new Set();
+          let cur = normalizeTitleKey(page.title);
+          keys.add(cur);
+          if (redirectMap[cur]) { keys.add(redirectMap[cur]); cur = redirectMap[cur]; }
+          if (aliasMap[cur]) keys.add(aliasMap[cur]);
+          Object.entries(redirectMap).forEach(([to, from]) => {
+            if (keys.has(to)) keys.add(from);
+          });
+          Object.entries(aliasMap).forEach(([to, from]) => {
+            if (keys.has(to)) keys.add(from);
+          });
+          keys.forEach((k) => { if (!out[k]) out[k] = thumb; });
+        });
+      } catch { /* ignore transient network error */ }
+    }
+    return out;
+  }
+
+  async function fetchWikiSearchPhotos(queryText, avoidUrls = new Set()) {
+    const q = String(queryText || "").trim();
+    if (!q) return null;
+    const url =
+      "https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*" +
+      "&generator=search&gsrnamespace=0&gsrlimit=6&gsrsearch=" + encodeURIComponent(q) +
+      "&prop=pageimages&piprop=thumbnail&pithumbsize=900";
+    try {
+      const res = await fetch(url);
+      if (!res.ok) return null;
+      const data = await res.json();
+      const pages = data && data.query && data.query.pages;
+      if (!pages) return null;
+      const sorted = Object.values(pages).sort((a, b) => (a.index || 99) - (b.index || 99));
+      for (const p of sorted) {
+        const src = p && p.thumbnail && p.thumbnail.source;
+        if (isGoodPhotoUrl(src) && !avoidUrls.has(src)) return src;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+
+  function getPlanCandidates(plan) {
+    const out = [];
+    if (plan.wikiTitle) out.push(plan.wikiTitle);
+    const endCity = cleanPlaceName(plan.endLocation);
+    const startCity = cleanPlaceName(plan.startLocation);
+    if (endCity) out.push(endCity);
+    if (startCity && startCity.toLowerCase() !== endCity.toLowerCase()) out.push(startCity);
+    out.push(plan.title);
+    return [...new Set(out.filter(Boolean))];
+  }
+
+  async function resolvePlacePhoto(placeQuery, avoidUrls = new Set()) {
+    const key = "p:" + normalizeTitleKey(placeQuery);
+    const cached = photoCache[key];
+    if (cached && isGoodPhotoUrl(cached) && !avoidUrls.has(cached)) return cached;
+
+    const batch = await fetchWikiBatch([placeQuery, cleanPlaceName(placeQuery)]);
+    let found = batch[normalizeTitleKey(placeQuery)] || batch[normalizeTitleKey(cleanPlaceName(placeQuery))];
+    if (!found || avoidUrls.has(found)) {
+      found = await fetchWikiSearchPhotos(placeQuery, avoidUrls);
+    }
+    if (!found || avoidUrls.has(found)) {
+      found = await fetchWikiSearchPhotos(cleanPlaceName(placeQuery), avoidUrls);
+    }
+    if (found) {
+      photoCache[key] = found;
+      saveCache();
+    }
+    return found || null;
+  }
+
+  async function resolvePlanPhotos(plans, onPhotoReady) {
+    const usedUrls = new Set();
+    const uncached = [];
+
+    // 1) Serve cached photos immediately & reserve their URLs to avoid duplicates
+    plans.forEach((plan) => {
+      const cacheKey = "plan:" + plan.id;
+      const cached = photoCache[cacheKey];
+      if (cached && isGoodPhotoUrl(cached) && !usedUrls.has(cached)) {
+        plan.image = cached;
+        usedUrls.add(cached);
+        if (onPhotoReady) onPhotoReady(plan.id, cached);
+      } else {
+        uncached.push(plan);
+      }
+    });
+
+    if (!uncached.length) return;
+
+    // 2) Single batched Wikipedia request for primary exact titles (super fast!)
+    const primaryTitles = uncached.map((p) => p.wikiTitle || cleanPlaceName(p.endLocation));
+    const batchResults = await fetchWikiBatch(primaryTitles);
+    const needFallback = [];
+
+    uncached.forEach((plan) => {
+      const primary = normalizeTitleKey(plan.wikiTitle || cleanPlaceName(plan.endLocation));
+      const hit = batchResults[primary];
+      if (hit && isGoodPhotoUrl(hit) && !usedUrls.has(hit)) {
+        plan.image = hit;
+        photoCache["plan:" + plan.id] = hit;
+        usedUrls.add(hit);
+        if (onPhotoReady) onPhotoReady(plan.id, hit);
+      } else {
+        needFallback.push(plan);
+      }
+    });
+
+    // 3) Resolve any missed or colliding plans individually with alternate city/landmark searches
+    if (needFallback.length) {
+      const concurrency = 5;
+      for (let i = 0; i < needFallback.length; i += concurrency) {
+        const slice = needFallback.slice(i, i + concurrency);
+        await Promise.all(
+          slice.map(async (plan) => {
+            const candidates = getPlanCandidates(plan);
+            let chosen = null;
+            for (const q of candidates) {
+              const hit = await fetchWikiSearchPhotos(q, usedUrls);
+              if (hit && !usedUrls.has(hit)) {
+                chosen = hit;
+                break;
+              }
+            }
+            if (!chosen) {
+              chosen = await fetchWikiSearchPhotos(`${plan.endLocation} ${plan.category}`, usedUrls);
+            }
+            if (chosen) {
+              plan.image = chosen;
+              photoCache["plan:" + plan.id] = chosen;
+              usedUrls.add(chosen);
+              if (onPhotoReady) onPhotoReady(plan.id, chosen);
+            }
+          })
+        );
+      }
+    }
+
+    saveCache();
+  }
+
   const CATALOG = ALL_SEEDS.map((row, idx) => {
     const [title, start, end, category, region, days, km, season, summary, filmRef] = row;
-    const pool = PHOTO[category] || PHOTO.mountain;
+    const id = idx + 1;
+    const wikiTitle = WIKI_OVERRIDES[title] || null;
+    const cached = photoCache["plan:" + id];
     return {
-      id: idx + 1,
+      id,
       title,
       startLocation: start,
       endLocation: end,
@@ -314,10 +573,16 @@
       season,
       description: summary,
       filmRef: filmRef || null,
-      image: pool[idx % pool.length],
+      wikiTitle,
+      image: cached && isGoodPhotoUrl(cached) ? cached : null,
     };
   });
 
   window.WAYPOINT_CATALOG = CATALOG;
   window.WAYPOINT_CATALOG_CATEGORIES = TAG_LABELS;
+  window.WaypointPhotos = {
+    resolvePlanPhotos,
+    resolvePlacePhoto,
+    cleanPlaceName,
+  };
 })();
