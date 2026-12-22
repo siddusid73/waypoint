@@ -43,6 +43,24 @@ async function geocodeSearch(query, limit = 6) {
     }));
 }
 
+/** Explicit single-click/Enter fallback via OpenStreetMap Nominatim (never per keystroke). */
+async function nominatimSearch(query, limit = 6) {
+  const params = new URLSearchParams({
+    q: query.trim(),
+    format: "jsonv2",
+    limit: String(limit),
+  });
+  const response = await fetch(`https://nominatim.openstreetmap.org/search?${params.toString()}`);
+  if (!response.ok) throw new Error("Nominatim returned HTTP " + response.status);
+  const data = await response.json();
+  return (data || []).map((item) => ({
+    displayName: item.display_name,
+    lat: Number(item.lat),
+    lon: Number(item.lon),
+    type: item.type || "place",
+  }));
+}
+
 /**
  * Attaches worldwide-search autocomplete to a text input. Shows a dropdown
  * of matches as the user types (debounced) and calls onSelect(result) when
@@ -66,11 +84,23 @@ function attachGeocodeAutocomplete(inputEl, listEl, onSelect) {
         currentResults = await geocodeSearch(query);
         renderList();
       } catch (err) {
-        console.warn("Waypoint place search failed:", err);
-        listEl.innerHTML = `<div class="autocomplete-item" style="color:var(--danger);cursor:default;">
-          Place search is unavailable right now (${escapeHtml(err.message)}). You can still click the map to drop a stop.
+        console.warn("Photon search failed, offering Nominatim button:", err);
+        listEl.innerHTML = `<div class="autocomplete-item" id="fallback-search-btn" style="color:var(--pine);font-weight:600;">
+          <svg data-lucide="search"></svg><span>Search "${escapeHtml(query)}" on OpenStreetMap</span>
         </div>`;
+        if (window.lucide) lucide.createIcons();
         listEl.classList.add("open");
+        listEl.querySelector("#fallback-search-btn").addEventListener("click", async () => {
+          listEl.innerHTML = `<div class="autocomplete-item" style="color:var(--sage);cursor:default;"><span class="spinner"></span>Searching…</div>`;
+          try {
+            currentResults = await nominatimSearch(query);
+            renderList();
+          } catch (fallbackErr) {
+            listEl.innerHTML = `<div class="autocomplete-item" style="color:var(--danger);cursor:default;">
+              Search is unavailable right now (${escapeHtml(fallbackErr.message)}).
+            </div>`;
+          }
+        });
       }
     }, 400); // debounce - avoid hammering the free public endpoint
   });
