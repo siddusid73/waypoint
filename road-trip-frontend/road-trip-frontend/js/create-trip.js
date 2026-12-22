@@ -229,4 +229,20 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("trip-form").addEventListener("submit", handleStep1Submit);
   document.getElementById("add-stop-btn").addEventListener("click", handleAddStop);
   document.getElementById("back-btn").addEventListener("click", () => showStep(1));
+
+  document.getElementById("locate-me-btn").addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    const here = await centerMapOnUser(stopMap, 15);
+    btn.disabled = false;
+    if (!here) {
+      alert("Could not get your location. Please allow location permission in your browser.");
+      return;
+    }
+    placePendingMarker(here);
+    const label = await reverseGeocode(here.lat, here.lng);
+    const nameInput = document.getElementById("stop-name");
+    if (!nameInput.value.trim()) nameInput.value = label.split(",")[0];
+    document.getElementById("place-search").value = label;
+  });
 });
