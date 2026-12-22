@@ -129,12 +129,30 @@ function clearStartOrEnd(mode) {
   updateStep1RoutePreview();
 }
 
-function buildPinPopupHtml(label, imgUrl) {
-  const shortName = String(label || "").split(",")[0].trim() || label;
-  const img = imgUrl
-    ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(shortName)}" onerror="this.remove()" />`
-    : "";
-  return `<div class="photo-pin-card">${img}<span>${escapeHtml(shortName)}</span></div>`;
+function makePhotoMarkerIcon(kind, label, imgUrl) {
+  const shortName = String(label || "").split(",")[0].trim() || "";
+  const kindCls = kind === "start" ? "is-start" : kind === "end" ? "is-end" : "is-stop";
+  if (imgUrl) {
+    return L.divIcon({
+      className: "",
+      html: `<div class="photo-marker ${kindCls}">
+        <div class="photo-marker-frame"><img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(shortName)}" onerror="this.parentElement.style.display='none'" /></div>
+        <div class="photo-marker-pointer"></div>
+        <div class="photo-marker-name">${escapeHtml(shortName)}</div>
+      </div>`,
+      iconSize: [0, 0],
+      iconAnchor: [0, 0],
+    });
+  }
+  return L.divIcon({
+    className: "",
+    html: `<div class="photo-marker ${kindCls}">
+      <div class="photo-marker-dot"></div>
+      ${shortName ? `<div class="photo-marker-name">${escapeHtml(shortName)}</div>` : ""}
+    </div>`,
+    iconSize: [0, 0],
+    iconAnchor: [0, 0],
+  });
 }
 
 function getDistinctCategoryPhoto(category, avoidUrl) {
@@ -147,47 +165,34 @@ function getDistinctCategoryPhoto(category, avoidUrl) {
 async function setStartOrEnd(mode, latlng, knownLabel = null, autoZoom = false, popupImg = null) {
   const label = knownLabel || (await reverseGeocode(latlng.lat, latlng.lng));
   const imgToUse = popupImg || (mode === "start" ? activePlanImage : activePlanEndImage || activePlanImage);
-  const popupHtml = buildPinPopupHtml(label, imgToUse);
-  const popupOpts = {
-    className: "photo-pin-popup",
-    autoClose: false,
-    closeOnClick: false,
-    closeButton: false,
-    offset: [0, -28],
-  };
+  const icon = makePhotoMarkerIcon(mode, label, imgToUse);
 
   if (mode === "start") {
     startPoint = { lat: latlng.lat, lng: latlng.lng, label };
     document.getElementById("start-location").value = label;
     if (startMarker) {
       startMarker.setLatLng(latlng);
-      startMarker.setPopupContent(popupHtml);
+      startMarker.setIcon(icon);
     } else {
-      startMarker = L.marker(latlng, { icon: makePinIcon("start"), draggable: true })
-        .addTo(routePickerMap)
-        .bindPopup(popupHtml, popupOpts);
+      startMarker = L.marker(latlng, { icon, draggable: true }).addTo(routePickerMap);
       startMarker.on("dragend", async () => {
         const moved = startMarker.getLatLng();
         await setStartOrEnd("start", moved, null, false, activePlanImage);
       });
     }
-    startMarker.openPopup();
   } else {
     endPoint = { lat: latlng.lat, lng: latlng.lng, label };
     document.getElementById("end-location").value = label;
     if (endMarker) {
       endMarker.setLatLng(latlng);
-      endMarker.setPopupContent(popupHtml);
+      endMarker.setIcon(icon);
     } else {
-      endMarker = L.marker(latlng, { icon: makePinIcon("end"), draggable: true })
-        .addTo(routePickerMap)
-        .bindPopup(popupHtml, popupOpts);
+      endMarker = L.marker(latlng, { icon, draggable: true }).addTo(routePickerMap);
       endMarker.on("dragend", async () => {
         const moved = endMarker.getLatLng();
         await setStartOrEnd("end", moved, null, false, activePlanEndImage || activePlanImage);
       });
     }
-    endMarker.openPopup();
   }
 
   if (autoZoom) routePickerMap.flyTo(latlng, 12, { duration: 0.6 });
@@ -549,16 +554,11 @@ async function loadCuratedPlanOnMap(plan) {
 
   if (startRes && !endRes) {
     routePickerMap.setView([startRes.lat, startRes.lon], 9);
-    if (startMarker) startMarker.openPopup();
   } else if (!startRes && endRes) {
     routePickerMap.setView([endRes.lat, endRes.lon], 9);
-    if (endMarker) endMarker.openPopup();
   } else if (startRes && endRes) {
     const group = L.featureGroup([startMarker, endMarker]);
     routePickerMap.fitBounds(group.getBounds().pad(0.45));
-    // Keep BOTH Start and End clean photo-name popups visible together!
-    if (startMarker) startMarker.openPopup();
-    if (endMarker) endMarker.openPopup();
   } else {
     previewEl.innerHTML = `<p class="field-hint">Couldn't auto-locate those places — click the map or press Enter in Start/End search.</p>`;
   }

@@ -42,17 +42,30 @@ async function drawTripRoute(stops) {
 
   if (!stops.length) return;
 
-  stops.forEach((stop, i) => {
+  stops.forEach((stop) => {
     const firstPhoto = (stop.photos && stop.photos[0] && stop.photos[0].url) || (stop.photoUrls && stop.photoUrls[0]);
-    const photoHtml = firstPhoto
-      ? `<img src="${escapeHtml(firstPhoto)}" alt="${escapeHtml(stop.name)}" onerror="this.remove()" />`
-      : "";
-    L.marker([stop.latitude, stop.longitude])
-      .addTo(stopPinsLayer)
-      .bindPopup(`<div class="photo-pin-card">${photoHtml}<span>${escapeHtml(stop.name)}</span></div>`, {
-        className: "photo-pin-popup",
-        closeButton: false,
-      });
+    const shortName = String(stop.name || "").split(",")[0].trim();
+    const icon = firstPhoto
+      ? L.divIcon({
+          className: "",
+          html: `<div class="photo-marker is-stop">
+            <div class="photo-marker-frame"><img src="${escapeHtml(firstPhoto)}" alt="${escapeHtml(shortName)}" onerror="this.parentElement.style.display='none'" /></div>
+            <div class="photo-marker-pointer"></div>
+            <div class="photo-marker-name">${escapeHtml(shortName)}</div>
+          </div>`,
+          iconSize: [0, 0],
+          iconAnchor: [0, 0],
+        })
+      : L.divIcon({
+          className: "",
+          html: `<div class="photo-marker is-stop">
+            <div class="photo-marker-dot"></div>
+            <div class="photo-marker-name">${escapeHtml(shortName)}</div>
+          </div>`,
+          iconSize: [0, 0],
+          iconAnchor: [0, 0],
+        });
+    L.marker([stop.latitude, stop.longitude], { icon }).addTo(stopPinsLayer);
   });
 
   const straightLatLngs = stops.map((s) => [s.latitude, s.longitude]);
