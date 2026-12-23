@@ -33,7 +33,7 @@
         <h1 style="margin:0;">My Trips</h1>
       </div>
       <div style="display:flex;gap:10px;flex-wrap:wrap;">
-        <a href="index.html#curated-plans" class="btn btn-secondary">Browse 160+ Plans</a>
+        <a href="index.html#curated-plans" class="btn btn-secondary">Browse 198 Plans</a>
         <a href="create-trip.html" class="btn btn-primary"><svg data-lucide="plus"></svg>New trip</a>
       </div>
     </div>
@@ -89,7 +89,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const trips = await Api.myTrips();
     grid.innerHTML = trips.length
       ? trips.map(cardHtml).join("")
-      : `<div class="empty-state">You haven't created any trips yet. <a href="index.html#curated-plans">Pick one of our 160+ plans</a> or <a href="create-trip.html">create manually</a>.</div>`;
+      : `<div class="empty-state">You haven't created any trips yet. <a href="index.html#curated-plans">Pick one of our 198 plans</a> or <a href="create-trip.html">create manually</a>.</div>`;
     if (window.lucide) lucide.createIcons();
     requestAnimationFrame(() => requestAnimationFrame(() => grid.classList.add("in")));
   } catch (err) {

@@ -1,5 +1,5 @@
 /* Create/edit trip:
-   Step 1: Details + interactive Pickup (Start) / Drop (End) map with live OSRM route preview.
+   Step 1: Details + interactive Start / End map with live OSRM route preview.
    Step 2: Add/manage extra stops along the way (click, drag, search, or current GPS location). */
 
 let currentTripId = null;
@@ -13,7 +13,7 @@ let pendingMarker = null;
 let userLocationMarker = null;
 let step1UserMarker = null;
 
-// Step 1 Pickup / Drop state
+// Step 1 Start / End state
 let pickerMode = "start"; // "start" | "end"
 let startPoint = null;    // { lat, lng, label }
 let endPoint = null;      // { lat, lng, label }
@@ -84,7 +84,7 @@ async function centerMapOnUser(map, zoom = 14, isStep1 = false) {
   }
 }
 
-/* ----------------------------------------------------- STEP 1: PICKUP / DROP MAP */
+/* ----------------------------------------------------- STEP 1: START / END MAP */
 
 function setPickerMode(mode) {
   pickerMode = mode;

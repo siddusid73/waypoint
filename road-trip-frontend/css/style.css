@@ -719,7 +719,7 @@ body.has-hero-nav .navbar.scrolled {
   border: 1px dashed var(--line-strong); border-radius: var(--radius-lg);
   background: var(--paper);
 }
-.empty-state a { color: var(--amber); font-weight: 600; text-decoration: underline; }
+.empty-state a:not(.btn) { color: var(--amber); font-weight: 600; text-decoration: underline; }
 .loading-state { text-align: center; padding: 44px; color: var(--ink-soft); display: flex; align-items: center; justify-content: center; gap: 10px; }
 
 /* ---------- Full-Bleed Scenic Backdrops for Inner Pages ---------- */
