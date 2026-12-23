@@ -47,7 +47,12 @@
         </div>
         <div class="field">
           <label for="password">Password</label>
-          <input type="password" id="password" required minlength="6" />
+          <div class="password-wrap">
+            <input type="password" id="password" required minlength="6" />
+            <button type="button" class="password-toggle" data-toggle-password="password" aria-label="Show password" title="Show password">
+              <svg data-lucide="eye"></svg>
+            </button>
+          </div>
           <div class="field-hint">At least 6 characters.</div>
         </div>
         <button type="submit" class="btn btn-primary btn-block"><svg data-lucide="user-plus"></svg>Create account</button>

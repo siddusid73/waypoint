@@ -897,6 +897,34 @@ input:focus, textarea:focus, select:focus {
   border-color: var(--amber);
   box-shadow: 0 0 0 3px rgba(217, 138, 78, 0.18);
 }
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--ink);
+  -webkit-box-shadow: 0 0 0 1000px #0d1210 inset;
+  transition: background-color 5000s ease-in-out 0s;
+}
+.password-wrap { position: relative; }
+.password-wrap input { padding-right: 44px; }
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+.password-toggle:hover { color: var(--amber); background: rgba(244, 239, 230, 0.06); }
+.password-toggle svg { width: 17px; height: 17px; }
 .field { margin-bottom: 18px; }
 .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .field-hint { font-size: 0.8rem; color: var(--ink-muted); margin-top: 6px; }

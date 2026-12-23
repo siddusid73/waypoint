@@ -126,11 +126,28 @@ function initCrashGuardAndNetworkBanner() {
   }
 }
 
+function initPasswordToggles() {
+  document.querySelectorAll("[data-toggle-password]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const targetId = btn.getAttribute("data-toggle-password");
+      const input = document.getElementById(targetId);
+      if (!input) return;
+      const reveal = input.type === "password";
+      input.type = reveal ? "text" : "password";
+      btn.setAttribute("aria-label", reveal ? "Hide password" : "Show password");
+      btn.title = reveal ? "Hide password" : "Show password";
+      btn.innerHTML = `<svg data-lucide="${reveal ? "eye-off" : "eye"}"></svg>`;
+      if (window.lucide) lucide.createIcons();
+    });
+  });
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   initCrashGuardAndNetworkBanner();
   renderNavAuth();
   initScrollReveal();
   initHeroScrollEffects();
+  initPasswordToggles();
   if (
     typeof wakeBackendSilently === "function" &&
     /(login|register)\.html$/i.test(window.location.pathname)
