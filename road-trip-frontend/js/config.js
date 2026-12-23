@@ -27,6 +27,8 @@ window.getBaseMapConfig = function () {
         attribution: "&copy; TomTom",
         maxZoom: 22,
         tileSize: 256,
+        keepBuffer: 4,
+        updateWhenIdle: false,
       },
       testTileUrl: `https://api.tomtom.com/map/1/tile/basic/main/3/4/3.png?key=${encodeURIComponent(key)}`,
     };

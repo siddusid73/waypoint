@@ -1107,7 +1107,7 @@ input:-webkit-autofill:focus {
 /* ---------- Maps, Controls, Nearby, Fuel, Gallery, Drag-Reorder ---------- */
 .leaflet-tile-pane { filter: var(--map-filter); }
 .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--paper-solid); color: var(--ink); }
-.leaflet-container { background: #141916 !important; font-family: var(--font-body); }
+.leaflet-container { background: #e8ecef !important; font-family: var(--font-body); }
 .leaflet-control-zoom a { background: #141916 !important; color: var(--ink) !important; border-color: var(--line-strong) !important; }
 .leaflet-control-attribution { background: rgba(11, 14, 12, 0.72) !important; color: rgba(246, 242, 230, 0.8) !important; font-size: 0.68rem !important; border-radius: 0 6px 0 0; }
 .leaflet-control-attribution a { color: var(--amber) !important; }

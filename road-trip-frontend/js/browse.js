@@ -28,6 +28,10 @@ function initHeroMap() {
   const baseMap = window.getBaseMapConfig();
   L.tileLayer(baseMap.url, baseMap.options).addTo(heroMap);
   heroMarkerLayer = L.layerGroup().addTo(heroMap);
+  // Re-measure map on mobile after scroll-reveal & viewport changes so edge tiles fill cleanly
+  setTimeout(() => heroMap && heroMap.invalidateSize(), 400);
+  setTimeout(() => heroMap && heroMap.invalidateSize(), 1200);
+  window.addEventListener("resize", () => heroMap && heroMap.invalidateSize());
   locateUserOnHeroMap(true, false);
 }
 
