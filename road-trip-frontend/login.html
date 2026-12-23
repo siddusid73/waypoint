@@ -67,15 +67,28 @@ requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(
 document.getElementById("login-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const alertBox = document.getElementById("alert-box");
+  const submitBtn = e.currentTarget.querySelector('button[type="submit"]');
+  const originalHtml = submitBtn.innerHTML;
+
+  alertBox.style.display = "none";
+  submitBtn.disabled = true;
+  submitBtn.classList.add("is-loading");
+  submitBtn.innerHTML = `<span class="spinner spinner-dark"></span>Logging in…`;
+
   try {
     const result = await Api.login({
       email: document.getElementById("email").value.trim(),
       password: document.getElementById("password").value,
     });
     setSession(result.token, { userId: result.userId, name: result.name, email: result.email });
-    window.location.href = "index.html";
+    submitBtn.innerHTML = `✓ Logged in — opening Waypoint…`;
+    setTimeout(() => { window.location.href = "index.html"; }, 250);
   } catch (err) {
     showAlert(alertBox, err.message, "error");
+    submitBtn.disabled = false;
+    submitBtn.classList.remove("is-loading");
+    submitBtn.innerHTML = originalHtml;
+    if (window.lucide) lucide.createIcons();
   }
 });
 </script>
