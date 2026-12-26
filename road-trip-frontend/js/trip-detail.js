@@ -1095,6 +1095,30 @@ async function loadTrip() {
     document.getElementById("stat-stops").textContent = trip.stops.length;
     document.getElementById("stat-visibility").textContent = trip.visibility;
 
+    const shareBtn = document.getElementById("share-btn");
+    if (shareBtn) {
+      shareBtn.addEventListener("click", async () => {
+        const url = window.location.href;
+        try {
+          if (navigator.share) {
+            await navigator.share({ title: trip.title, text: `${trip.title} on Waypoint`, url });
+            return;
+          }
+        } catch { /* user cancelled native share, fall back to copy */ }
+        try {
+          await navigator.clipboard.writeText(url);
+          const orig = shareBtn.innerHTML;
+          shareBtn.textContent = "✓ Link copied";
+          setTimeout(() => {
+            shareBtn.innerHTML = orig;
+            if (window.lucide) lucide.createIcons();
+          }, 1800);
+        } catch {
+          prompt("Copy this trip link:", url);
+        }
+      });
+    }
+
     const user = getUser();
     if (user) {
       const dupBtn = document.getElementById("duplicate-btn");
