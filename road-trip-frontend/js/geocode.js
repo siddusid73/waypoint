@@ -175,8 +175,13 @@ function attachGeocodeAutocomplete(inputEl, listEl, onSelect) {
     }
   }
 
-  // Pressing Enter triggers an explicit OpenStreetMap Nominatim search (policy-friendly)
+  // Pressing Escape closes dropdown; Enter triggers an explicit OpenStreetMap Nominatim search (policy-friendly)
   inputEl.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      clearTimeout(debounceTimer);
+      listEl.classList.remove("open");
+      return;
+    }
     if (e.key === "Enter") {
       const query = inputEl.value.trim();
       if (query.length >= 2) {
