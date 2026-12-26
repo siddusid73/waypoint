@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Page not found — Waypoint</title>
+<meta name="description" content="The page you were looking for took a detour. Head back to Waypoint to explore 198 road trip plans." />
+<link rel="icon" type="image/svg+xml" href="favicon.svg" />
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+<nav class="navbar">
+  <div class="container">
+    <a href="index.html" class="brand">
+      <svg class="mark" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path class="pin-fill" d="M12 2C7.58 2 4 5.58 4 10c0 5.25 6.72 11.19 7.01 11.44a1.5 1.5 0 0 0 1.98 0C13.28 21.19 20 15.25 20 10c0-4.42-3.58-8-8-8z"/><circle class="pin-dot" cx="12" cy="10" r="3.2"/></svg>
+      Waypoint
+    </a>
+    <div class="nav-links">
+      <a href="index.html#curated-plans">Routes</a>
+      <a href="index.html#cinema-routes">Film Trails</a>
+      <a href="index.html#atlas-map">Atlas</a>
+      <a href="create-trip.html">Plan a Trip</a>
+    </div>
+    <div id="nav-auth"></div>
+  </div>
+</nav>
+
+<div class="page-backdrop">
+  <main class="container">
+    <div class="empty-state" style="max-width:560px;margin:72px auto;">
+      <div class="eyebrow" style="margin-bottom:8px;">404 · Off the Map</div>
+      <h1 style="margin-bottom:10px;font-size:clamp(2.2rem,5vw,3.4rem);">Wrong turn</h1>
+      <p style="margin:0 auto 24px;">That page doesn’t exist — maybe it moved or took a scenic detour. Let’s get you back on the open road.</p>
+      <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+        <a href="index.html" class="btn btn-primary">Back to Home</a>
+        <a href="create-trip.html" class="btn btn-secondary">Plan a Trip</a>
+      </div>
+    </div>
+  </main>
+</div>
+
+<footer class="site-footer">
+  <div class="container footer-row">
+    <span class="footer-brand">Waypoint</span>
+    <span>Into the open road.</span>
+  </div>
+</footer>
+
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.js"></script>
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script src="js/nav.js"></script>
+</body>
+</html>
