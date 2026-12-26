@@ -142,12 +142,30 @@ function initPasswordToggles() {
   });
 }
 
+function initBackToTopButton() {
+  if (document.getElementById("back-to-top-btn")) return;
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.id = "back-to-top-btn";
+  btn.className = "back-to-top-btn";
+  btn.title = "Back to top";
+  btn.setAttribute("aria-label", "Back to top");
+  btn.innerHTML = `<svg data-lucide="arrow-up"></svg>`;
+  btn.addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
+  document.body.appendChild(btn);
+
+  const toggle = () => btn.classList.toggle("is-visible", (window.scrollY || 0) > 480);
+  window.addEventListener("scroll", toggle, { passive: true });
+  toggle();
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   initCrashGuardAndNetworkBanner();
   renderNavAuth();
   initScrollReveal();
   initHeroScrollEffects();
   initPasswordToggles();
+  initBackToTopButton();
   if (
     typeof wakeBackendSilently === "function" &&
     /(login|register)\.html$/i.test(window.location.pathname)

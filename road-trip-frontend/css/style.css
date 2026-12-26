@@ -1013,6 +1013,30 @@ input:-webkit-autofill:focus {
 .net-status-banner.is-visible { opacity: 1; transform: translate(-50%, 0); }
 .net-status-banner.is-offline { border-color: rgba(228, 112, 97, 0.65); color: #f8b4ab; }
 .net-status-banner.is-online { border-color: rgba(88, 194, 144, 0.65); color: #9ce2bc; }
+.back-to-top-btn {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 900;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  background: rgba(17, 25, 34, 0.9);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(14px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  transition: opacity 0.25s ease, transform 0.25s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.back-to-top-btn.is-visible { opacity: 1; pointer-events: auto; transform: translateY(0); }
+.back-to-top-btn:hover { border-color: var(--amber); color: var(--amber); transform: translateY(-2px); }
+.back-to-top-btn svg { width: 18px; height: 18px; }
 
 /* ---------- Trip Detail Scenic Banner ---------- */
 .detail-header {
