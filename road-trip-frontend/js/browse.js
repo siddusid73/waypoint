@@ -12,6 +12,7 @@ let catalogCategory = "";
 let catalogRegion = "";
 let catalogQuery = "";
 let catalogFilmOnly = false;
+let catalogSort = "featured";
 let catalogShown = 12;
 let catalogRenderToken = 0;
 
@@ -74,7 +75,7 @@ function locateUserOnHeroMap(centerMap = true, showAlertOnError = true) {
 function getFilteredCatalog() {
   const all = window.WAYPOINT_CATALOG || [];
   const q = catalogQuery.trim().toLowerCase();
-  return all.filter((p) => {
+  const filtered = all.filter((p) => {
     if (catalogCategory && p.category !== catalogCategory) return false;
     if (catalogRegion && p.region !== catalogRegion) return false;
     if (catalogFilmOnly && !p.filmRef) return false;
@@ -84,6 +85,11 @@ function getFilteredCatalog() {
     }
     return true;
   });
+  if (catalogSort === "days-asc") filtered.sort((a, b) => a.durationDays - b.durationDays);
+  else if (catalogSort === "days-desc") filtered.sort((a, b) => b.durationDays - a.durationDays);
+  else if (catalogSort === "km-asc") filtered.sort((a, b) => a.totalDistanceKm - b.totalDistanceKm);
+  else if (catalogSort === "title-asc") filtered.sort((a, b) => a.title.localeCompare(b.title));
+  return filtered;
 }
 
 function renderCatalog() {
@@ -329,6 +335,11 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   document.getElementById("catalog-region").addEventListener("change", (e) => {
     catalogRegion = e.target.value;
+    catalogShown = 12;
+    renderCatalog();
+  });
+  document.getElementById("catalog-sort").addEventListener("change", (e) => {
+    catalogSort = e.target.value;
     catalogShown = 12;
     renderCatalog();
   });

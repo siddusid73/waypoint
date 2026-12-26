@@ -219,7 +219,7 @@
 
     <div class="catalog-toolbar">
       <input type="text" id="catalog-search" class="catalog-search-inline" placeholder="Filter plans by city, country, or movie…" />
-      <select id="catalog-region" style="max-width:190px;">
+      <select id="catalog-region" style="max-width:170px;">
         <option value="">All regions</option>
         <option value="India">India</option>
         <option value="North America">North America</option>
@@ -228,6 +228,13 @@
         <option value="Africa">Africa</option>
         <option value="South America">South America</option>
         <option value="Oceania">Oceania</option>
+      </select>
+      <select id="catalog-sort" aria-label="Sort curated plans" style="max-width:170px;">
+        <option value="featured">Sort: Featured</option>
+        <option value="days-asc">Shortest (days)</option>
+        <option value="days-desc">Longest (days)</option>
+        <option value="km-asc">Nearest (km)</option>
+        <option value="title-asc">Title (A–Z)</option>
       </select>
       <span class="catalog-count" id="catalog-count">Showing 12 of 198</span>
     </div>
