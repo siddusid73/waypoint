@@ -1,4 +1,4 @@
-/* Browse / home page: 160+ curated world road trips, cinema routes,
+/* Browse / home page: 198 curated world road trips, cinema routes,
    worldwide live GPS map, and real community trips from the Spring Boot API. */
 
 let heroMap;
@@ -69,7 +69,7 @@ function locateUserOnHeroMap(centerMap = true, showAlertOnError = true) {
   );
 }
 
-/* ------------------------------------------------ CURATED 160+ CATALOG */
+/* ------------------------------------------------ CURATED 198 CATALOG */
 
 function getFilteredCatalog() {
   const all = window.WAYPOINT_CATALOG || [];
@@ -308,7 +308,7 @@ document.addEventListener("DOMContentLoaded", () => {
   loadTagChips();
   loadTrips();
 
-  // Hero glass search dock filters the 160+ curated trip library directly (does NOT jump to create-trip!)
+  // Hero glass search dock filters the 198 curated trip library directly (does NOT jump to create-trip!)
   document.getElementById("search-form").addEventListener("submit", (e) => {
     e.preventDefault();
     catalogQuery = document.getElementById("keyword-input").value.trim();
