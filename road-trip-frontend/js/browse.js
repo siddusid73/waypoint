@@ -108,6 +108,12 @@ function renderCatalog() {
     ? `Showing ${visible.length} of ${list.length} plan${list.length === 1 ? "" : "s"}`
     : "0 plans match";
 
+  const clearBtn = document.getElementById("catalog-clear-btn");
+  if (clearBtn) {
+    const hasFilter = Boolean(catalogQuery.trim() || catalogCategory || catalogRegion || catalogFilmOnly || catalogSort !== "featured");
+    clearBtn.style.display = hasFilter ? "inline-flex" : "none";
+  }
+
   if (!list.length) {
     grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">No curated plans match that filter. Try clearing search, or <a href="create-trip.html">create your own route</a>.</div>`;
     moreBtn.style.display = "none";
@@ -343,6 +349,24 @@ document.addEventListener("DOMContentLoaded", () => {
     catalogShown = 12;
     renderCatalog();
   });
+  const catalogClearBtn = document.getElementById("catalog-clear-btn");
+  if (catalogClearBtn) {
+    catalogClearBtn.addEventListener("click", () => {
+      catalogQuery = "";
+      catalogCategory = "";
+      catalogRegion = "";
+      catalogFilmOnly = false;
+      catalogSort = "featured";
+      catalogShown = 12;
+      document.getElementById("catalog-search").value = "";
+      document.getElementById("catalog-region").value = "";
+      document.getElementById("catalog-sort").value = "featured";
+      document.getElementById("keyword-input").value = "";
+      syncWorldTilesAndSelect();
+      renderCatalogCategoryChips();
+      renderCatalog();
+    });
+  }
   document.getElementById("catalog-load-more").addEventListener("click", () => {
     catalogShown += 18;
     renderCatalog();
